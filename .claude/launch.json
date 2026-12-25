@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "game",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/preview.mjs"],
+      "port": 8420
+    },
+    {
+      "name": "webgal-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/preview.mjs", "--demo"],
+      "port": 8421
+    }
+  ]
+}

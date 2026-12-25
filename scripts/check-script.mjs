@@ -1,0 +1,147 @@
+// 对稿：把 12 种走法各走一遍，逐句核对游戏脚本和 docs/opening-draft.md 是否一致。
+// 用法：node scripts/check-script.mjs          只报结果
+//       node scripts/check-script.mjs --json   另外输出每种走法应出现的句子（给浏览器试玩核对用）
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const read = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
+
+// ---------- 定稿 ----------
+const draft = read('docs/opening-draft.md').split('## 给作者看的备注')[0];
+
+function cut(from, to) {
+  const i = draft.indexOf(from);
+  if (i < 0) throw new Error(`定稿里找不到「${from}」`);
+  const j = to ? draft.indexOf(to, i + from.length) : draft.length;
+  if (j < 0) throw new Error(`定稿里找不到「${to}」`);
+  return draft.slice(i + from.length, j).split('\n').slice(1).join('\n');
+}
+
+function lines(block, pick) {
+  const out = [];
+  // 引用块是按条件出现的句子，由 pick 决定这条走法看不看得到
+  for (const part of block.split(/\n(?=>)|\n(?!>)/).reduce((acc, l) => {
+    const quoted = l.startsWith('>');
+    const last = acc.at(-1);
+    if (last && last.quoted === quoted) last.text.push(l);
+    else acc.push({ quoted, text: [l] });
+    return acc;
+  }, [])) {
+    const raw = part.quoted ? pick(part.text.map((l) => l.replace(/^>\s?/, ''))) : part.text;
+    for (let l of raw) {
+      l = l.trim();
+      if (!l || /^(#|---|［|- \*\*[甲乙丙]\*\*)/.test(l)) continue;
+      const m = l.match(/^\*\*(.+?)\*\*：(.*)$/);
+      out.push(m ? `${m[1]}|${m[2]}` : `|${l}`);
+    }
+  }
+  return out;
+}
+
+function expected([a, b, c]) {
+  const pick = (q) => {
+    const head = q.find((l) => l.trim()) ?? '';
+    if (head.startsWith('这里按「选择二」换一句')) {
+      const key = `- 选过${'甲乙丙'[b - 1]}`;
+      return [q.find((l) => l.startsWith(key)).slice(key.length).trim()];
+    }
+    if (head.startsWith('只有「选择一选乙')) return a === 2 && b === 3 ? q.slice(q.indexOf(head) + 1) : [];
+    if (head.startsWith('只有「选择三选甲')) return c === 1 ? q.slice(q.indexOf(head) + 1) : [];
+    throw new Error(`看不懂的条件：${head}`);
+  };
+  return [
+    cut('## 第一场', '### 选择一'),
+    a === 1 ? cut('#### 选了甲：写进灯簿', '#### 选了乙') : cut('#### 选了乙：拿油灯顶上', '### 接着往下'),
+    cut('### 接着往下', '## 第二场'),
+    cut('## 第二场', '## 第三场'),
+    cut('## 第三场', '### 选择二'),
+    [cut('#### 选了甲：「诸灯安好。」', '#### 选了乙'), cut('#### 选了乙：「弟子', '#### 选了丙'), cut('#### 选了丙：「灭了', '## 第四场')][b - 1],
+    cut('## 第四场', '### 选择三'),
+    c === 1 ? cut('#### 选了甲：告诉孟铎', '#### 选了乙') : cut('#### 选了乙：瞒着孟铎', '## 第五场'),
+    cut('## 第五场', '### 结尾一'),
+    a === 2 ? cut('### 结尾一', '### 结尾二') : cut('### 结尾二', null),
+  ].flatMap((x) => lines(x, pick));
+}
+
+// ---------- 游戏脚本（只实现本项目用到的语法） ----------
+const problems = new Set();
+const COMMANDS = ['setVar', 'changeBg', 'changeFigure', 'choose', 'label', 'jumpLabel', 'changeScene', 'intro', 'end'];
+
+function parse(scene) {
+  const out = [];
+  for (const line of read(`game/scene/${scene}`).split('\n')) {
+    if (!line.trim() || line.startsWith(';')) continue;
+    if (!line.trimEnd().endsWith(';')) problems.add(`${scene}：这句没有用英文分号结尾：${line}`);
+    let s = line.slice(0, line.lastIndexOf(';'));
+    let when = null;
+    const args = [];
+    const at = s.search(/ -[A-Za-z]/);
+    if (at >= 0) {
+      args.push(...s.slice(at + 1).split(/ (?=-[A-Za-z])/));
+      s = s.slice(0, at);
+      when = args.find((x) => x.startsWith('-when='))?.slice(6) ?? null;
+    }
+    const k = s.indexOf(':');
+    const head = k < 0 ? s : s.slice(0, k);
+    const body = k < 0 ? '' : s.slice(k + 1);
+    if (/^[A-Za-z]/.test(head) && !COMMANDS.includes(head)) problems.add(`${scene}：不认识的命令 ${head}`);
+    const dir = { changeBg: 'background', changeFigure: 'figure' }[head];
+    if (dir && body !== 'none' && !existsSync(join(root, 'game', dir, body))) problems.add(`${scene}：缺图片 ${dir}/${body}`);
+    out.push({ head, body, when });
+  }
+  return out;
+}
+
+function play(picks) {
+  const vars = {};
+  const said = [];
+  const queue = [...picks];
+  let scene = 'start.txt';
+  let code = parse(scene);
+  const jump = (to) => {
+    if (to.endsWith('.txt')) {
+      scene = to;
+      code = parse(to);
+      return 0;
+    }
+    const i = code.findIndex((x) => x.head === 'label' && x.body === to);
+    if (i < 0) throw new Error(`${scene}：找不到标签 ${to}`);
+    return i;
+  };
+  for (let i = 0, n = 0; i < code.length; i++) {
+    if (++n > 2000) throw new Error('剧情绕圈了');
+    const { head, body, when } = code[i];
+    if (when) {
+      const m = when.match(/^(\w+)==(\d+)$/);
+      if (!m) throw new Error(`${scene}：检查工具只认识「变量==数字」：${when}`);
+      if (vars[m[1]] !== Number(m[2])) continue;
+    }
+    if (head === 'setVar') {
+      const [k, v] = body.split('=');
+      vars[k] = Number(v);
+    } else if (head === 'choose') i = jump(body.split('|')[queue.shift() - 1].split(':')[1]) - 1;
+    else if (head === 'jumpLabel' || head === 'changeScene') i = jump(body) - 1;
+    else if (head === 'end') return said;
+    else if (!COMMANDS.includes(head) && body) said.push(`${head}|${body}`);
+  }
+  throw new Error(`${scene}：走到头了也没有 end`);
+}
+
+const report = {};
+let bad = 0;
+for (const a of [1, 2]) for (const b of [1, 2, 3]) for (const c of [1, 2]) {
+  const name = `${a}${b}${c}`;
+  const want = expected([a, b, c]);
+  const got = play([a, b, c]);
+  report[name] = want;
+  const i = Array.from({ length: Math.max(want.length, got.length) }).findIndex((_, k) => want[k] !== got[k]);
+  if (i >= 0) {
+    bad++;
+    console.error(`走法 ${name} 第 ${i + 1} 句不一致\n  定稿：${want[i]}\n  脚本：${got[i]}`);
+  } else if (!process.argv.includes('--json')) console.log(`走法 ${name}：${want.length} 句，和定稿一致`);
+}
+for (const p of problems) console.error(p);
+if (process.argv.includes('--json')) console.log(JSON.stringify(report));
+process.exit(bad || problems.size ? 1 : 0);

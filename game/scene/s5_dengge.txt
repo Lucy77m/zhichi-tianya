@@ -1,0 +1,71 @@
+; 第五场　魂灯阁，白天
+changeBg:lamps_out.webp -next -when=deng==1;
+changeBg:lamps_fake.webp -next -when=deng==2;
+:我回到灯阁，把门关上。;
+:没过多久，楼梯响了。;
+:三年了，许照的姜汤只送到楼下。她说灯太多，看着心慌，从来不上来。;
+changeFigure:xuzhao.webp -id=xz -right13 -duration=900 -next;
+许照:「我说不催你，走到半路又后悔了。小安，到底怎么了？」 -when=da==1;
+许照:「你说过后告诉我。现在算不算过后？」 -when=da==2;
+许照:「午时快到了。我来帮你认名牌，两个人快些。」 -when=da==3;
+:她沿着灯墙慢慢走，一盏一盏看过去。;
+; 只有「顶灯」又当众说「灭了一盏」，才有下面这一段
+jumpLabel:nazhan -when=deng==1;
+jumpLabel:nazhan -when=da==1;
+jumpLabel:nazhan -when=da==2;
+许照:「都亮着呀。小安，灭的是哪一盏？」;
+:我没法答她。;
+
+label:nazhan;
+许照:「哪盏是我的？拿下来给我瞧瞧。」;
+:她真的开口要了。 -when=meng==1;
+何安:「外人不能碰。规矩。」;
+许照:「我成外人了。」;
+:她笑了笑，没有伸手。;
+许照:「那我看一眼，总行吧。」;
+jumpLabel:dengbu -when=deng==1;
+
+; 结尾一　油灯顶着
+changeFigure:none -id=xz -next;
+changeBg:close_lamp_sway.webp -enterDuration=700 -exitDuration=700 -next;
+:她找到自己的名牌，弯下腰去看。火苗跟着歪了歪。;
+changeBg:close_lamp.webp -enterDuration=700 -exitDuration=700 -next;
+:我心提到了嗓子眼。她没在意。;
+许照:「这就是我啊。比我想的小。」;
+许照:「都说魂灯吹不灭，真的假的？」;
+何安:「别……」;
+:她已经鼓起腮帮子，对着火苗吹了一大口。;
+:火苗直直地立着，一动不动。;
+changeBg:lamps_fake.webp -enterDuration=700 -exitDuration=700 -next;
+changeFigure:xuzhao.webp -id=xz -transform={"position":{"x":0,"y":330},"scale":{"x":1.5,"y":1.5}} -next;
+:她回过头，笑得很高兴。;
+许照:「真的吹不灭。」;
+:我也跟着她笑。;
+changeFigure:none -id=xz -next;
+changeBg:close_lamp.webp -enterDuration=700 -exitDuration=700 -next;
+:那是灶间的油灯。谁吹一口，都会灭的。;
+jumpLabel:wan;
+
+; 结尾二　写进了灯簿
+label:dengbu;
+:不用找。整面墙都亮着，只有第三层左数第七盏是黑的。;
+:她在那盏灯前面站了很久。;
+:灯簿还摊在桌上。我想去合上，晚了一步。;
+changeFigure:none -id=xz -next;
+changeBg:close_candle.webp -enterDuration=700 -exitDuration=700 -next;
+:她端起桌上的蜡烛，凑到嘴边照着，低头去念。;
+许照:「寅时三刻，许照，灯灭。」;
+:她念得很慢，很清楚。;
+:八个字念完，蜡烛的火苗一下都没有动。;
+changeBg:lamps_out.webp -enterDuration=700 -exitDuration=700 -next;
+changeFigure:xuzhao.webp -id=xz -transform={"position":{"x":0,"y":330},"scale":{"x":1.5,"y":1.5}} -next;
+:她把灯簿合上了。;
+许照:「何安。」;
+:她从来都叫我小安。;
+许照:「这一页，还有谁看过？」;
+
+label:wan;
+changeFigure:none -id=xz -next;
+changeBg:none -next;
+intro:（开头试玩到这里结束） -fontColor=rgba(200, 192, 180, 1) -delayTime=2600;
+end;

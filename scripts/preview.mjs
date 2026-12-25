@@ -1,0 +1,94 @@
+// 本地预览：把 engine/（引擎）和 game/（剧情与素材）拼成一个网站。
+// 用法：node scripts/preview.mjs            只有本机能打开
+//       node scripts/preview.mjs --lan      同一 Wi-Fi 下的手机也能打开
+//       node scripts/preview.mjs --demo     跑引擎自带的示例
+//       加 --open 会顺便打开浏览器
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { createReadStream, existsSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
+import { extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const args = process.argv.slice(2);
+const lan = args.includes('--lan');
+const demo = args.includes('--demo');
+const port = Number(process.env.PORT) || (demo ? 8421 : 8420);
+const openBrowser = () => {
+  if (args.includes('--open')) spawn('cmd', ['/c', 'start', '', `http://localhost:${port}/`], { stdio: 'ignore' });
+};
+
+const engineDir = join(root, 'engine');
+const gameDir = demo ? join(root, '.downloads/webgal-4.7.1/unzipped/game') : join(root, 'game');
+
+if (!existsSync(join(engineDir, 'index.html'))) {
+  console.error('找不到引擎文件，请按 docs/engine.md 里的步骤把引擎放进 engine/。');
+  process.exit(1);
+}
+
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.scss': 'text/plain; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.ttf': 'font/ttf',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+};
+
+const server = createServer(async (req, res) => {
+  const fail = (code) => res.writeHead(code, { 'Content-Type': 'text/plain' }).end(String(code));
+  if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405);
+  let path;
+  try {
+    path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  } catch {
+    return fail(400);
+  }
+  if (path.endsWith('/')) path += 'index.html';
+  const inGame = path.startsWith('/game/');
+  const base = inGame ? gameDir : engineDir;
+  const file = resolve(base, '.' + (inGame ? path.slice('/game'.length) : path));
+  if (!file.startsWith(base + sep)) return fail(403);
+  try {
+    const info = await stat(file);
+    if (!info.isFile()) return fail(404);
+    res.writeHead(200, {
+      'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Length': info.size,
+      // 引擎文件名带指纹，可以缓存；剧情随时在改，不缓存
+      'Cache-Control': path.startsWith('/assets/') ? 'max-age=86400' : 'no-store',
+    });
+    if (req.method === 'HEAD') return res.end();
+    createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  } catch {
+    fail(404);
+  }
+});
+
+server.on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE' ? `端口 ${port} 已被占用，多半是已经开着一个试玩窗口，先关掉它再试。` : e);
+  process.exit(1);
+});
+
+server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
+  console.log(`电脑上打开：http://localhost:${port}`);
+  if (lan) {
+    console.log('手机要连同一个 Wi-Fi。下面有几个地址时，挨个试，能打开的就是。');
+    for (const list of Object.values(networkInterfaces())) {
+      for (const n of list ?? []) {
+        if (n.family === 'IPv4' && /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(n.address)) console.log(`手机上打开：http://${n.address}:${port}`);
+      }
+    }
+  }
+  console.log('关掉这个窗口就停止预览。');
+  openBrowser();
+});

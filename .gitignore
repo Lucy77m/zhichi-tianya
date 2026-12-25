@@ -1,0 +1,20 @@
+# 依赖与构建产物
+node_modules/
+dist/
+release/
+
+# 密钥与本地配置
+.env
+.env.*
+!.env.example
+
+# 日志与系统文件
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# WebGAL 引擎和下载缓存：体积大，按 docs/engine.md 重新下载
+/engine/
+/.downloads/
+__pycache__/

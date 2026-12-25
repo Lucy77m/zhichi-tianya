@@ -1,0 +1,8 @@
+Game_name:咫尺天涯;
+Game_key:zcty2026;
+Title_img:title.webp;
+Enable_Appreciation:false;
+Enable_Continue:true;
+Enable_flowchart:false;
+Default_Language:zh_CN;
+Show_panic:false;
