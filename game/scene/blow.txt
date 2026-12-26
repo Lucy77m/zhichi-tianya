@@ -1,0 +1,3 @@
+changeBg:still.webp -enterDuration=280 -next;
+:她已经鼓起腮帮子，对着火苗吹了一大口。;
+return;

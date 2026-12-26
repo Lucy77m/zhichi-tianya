@@ -1,0 +1,162 @@
+/* 标题和结尾共用一份回望。以 WebGAL 的 2560 × 1440 舞台为准。 */
+.journal {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  background: #0c1119;
+  color: #faf1e2;
+  font: 52px/1.55 "灯阁宋体", "思源宋体", serif;
+}
+.journal > img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, #000 10%, transparent 58%);
+  opacity: .7;
+}
+.journal header {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44%;
+  height: 100%;
+  text-align: center;
+  background: linear-gradient(transparent 40%, #0c1119 89%);
+  text-shadow: 1px 4px 18px #03080f;
+}
+.journal header small {
+  display: block;
+  margin-top: 759px;
+  color: #eac590;
+}
+.journal h2 { font: 118px/1.2 "灯阁宋体", serif; letter-spacing: .18em; margin: 22px 0 32px .18em; }
+.journal p { margin: 0; }
+.journal .thread {
+  position: absolute;
+  width: 1180px;
+  top: 173px;
+  right: 168px;
+}
+.journal article {
+  position: relative;
+  padding: 53px 0 65px;
+  border-top: 2px solid #ad9d7c66;
+}
+.journal h3 { font: inherit; font-size: 62px; margin: 0 0 12px; }
+.journal h3 span {
+  display: inline-block;
+  font-size: 48px;
+  color: #eac590;
+  letter-spacing: .14em;
+  border-right: 2px solid #ad9d7c91;
+  margin-right: 42px;
+  padding-right: 36px;
+}
+.journal article p { font-size: 48px; color: #d2d4d5; }
+.journal button {
+  background: none;
+  border: 0;
+  color: #f4d7a6;
+  font: inherit;
+  cursor: pointer;
+  letter-spacing: .08em;
+  padding: 28px 46px;
+}
+.journal button:hover, .journal button:focus-visible { color: white; text-shadow: 0 0 24px #f4bb66; }
+.journal article button { position: absolute; top: 64px; right: -34px; }
+.journal article i { margin-left: 24px; font: 60px/1 serif; }
+.journal .echo { font-size: 48px; color: #f4d7a6; }
+.journal footer {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  left: 140px;
+  right: 140px;
+  bottom: 72px;
+}
+.journal footer > button { margin-left: auto; border-block: 2px solid #ad9d7c91; }
+.journal .leaf span { margin: 0 32px; font-size: 46px; }
+
+/* 把查验与回望留给画面，选择时仍可用下方存档与读档。 */
+#root:has(.decision, .inspect, .compare, .journal) .TextBox_Container,
+#root:has(.inspect, .compare, .journal) .BottomControlPanel_main {
+  display: none;
+}
+.webgal-screen button:focus-visible {
+  outline: 4px solid #ffdc95;
+  outline-offset: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .TextBox_Container, .TextBox_textElement_start {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+#root:has(.TextBox_Container[data-detail="true"]) .BottomControlPanel_main {
+  background: #091120cc;
+  border-radius: 0;
+  padding-inline: 24px;
+}
+#introContainer > div > div {
+  font-family: "题字", "思源宋体", serif;
+  letter-spacing: .21em;
+}
+#introContainer > div { font-size: 158px !important; }
+
+.journal footer > button + button { margin-left: 75px; }
+@media (prefers-reduced-motion: no-preference) {
+  #chooseContainer .journal:not(.gallery) { animation: curtain 1.1s ease-out; }
+  @keyframes curtain { from { opacity: 0; } to { opacity: 1; } }
+}
+.galleryBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 98px 50px 140px;
+  background: linear-gradient(#040913df, transparent);
+  text-shadow: 1px 2px 9px #000;
+  font-size: 60px;
+  letter-spacing: .14em;
+}
+.galleryBar small { font-size: 44px; color: #eac590; margin-left: 50px; }
+.galleryBar button { font-size: 52px; text-shadow: inherit; }
+.gallery .plates {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 46px 33px;
+  margin: 0 134px;
+}
+.gallery .plates button {
+  padding: 0;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 2px solid #ac855e70;
+  background: #141d29;
+}
+.gallery .plates span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 38px 0 6px;
+  background: linear-gradient(transparent, #000a);
+  color: #fff6e6;
+  text-shadow: 1px 1px 4px #080b11;
+  font-size: 42px;
+}
+.gallery .plates button:is(:hover,:focus-visible) { border-color: #efc686; }
+.gallery .painting { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; }
+.gallery img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.gallery .prev, .gallery .next {
+  position: absolute;
+  top: 40%;
+  width: 180px;
+  height: 285px;
+  padding: 0;
+  font: 135px/1 serif;
+  text-shadow: 0 0 18px #08121e;
+}
+.gallery .prev { left: 14px; }
+.gallery .next { right: 14px; }

@@ -1,0 +1,9 @@
+{
+  "screen": "choose",
+  "variantId": "watch",
+  "name": "守灯与回望",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": []
+}

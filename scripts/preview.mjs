@@ -6,6 +6,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
+import { makeEntry } from './entry.mjs';
 import { stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
@@ -30,6 +31,7 @@ if (!existsSync(join(engineDir, 'index.html'))) {
 
 const types = {
   '.html': 'text/html; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.scss': 'text/plain; charset=utf-8',
@@ -40,6 +42,7 @@ const types = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
 };
@@ -59,13 +62,19 @@ const server = createServer(async (req, res) => {
   const file = resolve(base, '.' + (inGame ? path.slice('/game'.length) : path));
   if (!file.startsWith(base + sep)) return fail(403);
   try {
+    if (!demo && file === join(engineDir, 'index.html')) {
+      const html = await makeEntry(engineDir);
+      res.writeHead(200, { 'Content-Type': types['.html'], 'Cache-Control': 'no-store' });
+      return res.end(req.method === 'HEAD' ? undefined : html);
+    }
     const info = await stat(file);
     if (!info.isFile()) return fail(404);
     res.writeHead(200, {
       'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'Content-Length': info.size,
-      // 引擎文件名带指纹，可以缓存；剧情随时在改，不缓存
-      'Cache-Control': path.startsWith('/assets/') ? 'max-age=86400' : 'no-store',
+      // 同一幅图会被预取、舞台和背景分别请求。仅短暂缓存静态素材，脚本与样式始终重新验证。
+      'Cache-Control': path.startsWith('/assets/') ? 'max-age=86400'
+        : /\.(webp|woff2)$/.test(path) ? 'private, max-age=300' : 'no-cache',
     });
     if (req.method === 'HEAD') return res.end();
     createReadStream(file).on('error', () => res.destroy()).pipe(res);

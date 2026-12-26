@@ -1,6 +1,7 @@
 // 对稿：把 12 种走法各走一遍，逐句核对游戏脚本和 docs/opening-draft.md 是否一致。
 // 用法：node scripts/check-script.mjs          只报结果
 //       node scripts/check-script.mjs --json   另外输出每种走法应出现的句子（给浏览器试玩核对用）
+import { paintings } from '../game/template/paintings.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,7 +68,7 @@ function expected([a, b, c]) {
 
 // ---------- 游戏脚本（只实现本项目用到的语法） ----------
 const problems = new Set();
-const COMMANDS = ['setVar', 'changeBg', 'changeFigure', 'choose', 'label', 'jumpLabel', 'changeScene', 'intro', 'end'];
+const COMMANDS = ['setVar', 'changeBg', 'changeFigure', 'choose', 'label', 'jumpLabel', 'changeScene', 'intro', 'end', 'callScene', 'return'];
 
 function parse(scene) {
   const out = [];
@@ -89,15 +90,22 @@ function parse(scene) {
     if (/^[A-Za-z]/.test(head) && !COMMANDS.includes(head)) problems.add(`${scene}：不认识的命令 ${head}`);
     const dir = { changeBg: 'background', changeFigure: 'figure' }[head];
     if (dir && body !== 'none' && !existsSync(join(root, 'game', dir, body))) problems.add(`${scene}：缺图片 ${dir}/${body}`);
+    const introBg = args.find(x => x.startsWith('-backgroundImage='))?.split('=')[1];
+    if (head === 'intro' && (!introBg || !existsSync(join(root, 'game/background', introBg)))) {
+      problems.add(scene + '：过场缺少背景图');
+    }
     out.push({ head, body, when });
   }
   return out;
 }
 
-function play(picks) {
+function play(picks, replay) {
+  const stack = [];
+  let rewound = false;
   const vars = {};
   const said = [];
-  const queue = [...picks];
+  const shown = new Set();
+  let queue = [...picks];
   let scene = 'start.txt';
   let code = parse(scene);
   const jump = (to) => {
@@ -118,12 +126,48 @@ function play(picks) {
       if (!m) throw new Error(`${scene}：检查工具只认识「变量==数字」：${when}`);
       if (vars[m[1]] !== Number(m[2])) continue;
     }
+    if (head === 'changeBg' && body !== 'none') {
+      shown.add(body.replace(/\.webp$/, ''));
+    }
     if (head === 'setVar') {
       const [k, v] = body.split('=');
       vars[k] = Number(v);
-    } else if (head === 'choose') i = jump(body.split('|')[queue.shift() - 1].split(':')[1]) - 1;
+    } else if (head === 'callScene') {
+      stack.push({ scene, code, i });
+      i = jump(body) - 1;
+    } else if (head === 'return') {
+      if (!stack.length) throw new Error(scene + '：多余的 return');
+      ({ scene, code, i } = stack.pop());
+    } else if (head === 'choose') {
+      const options = body.replace(/\{(\w+)\}/g, (_, k) => vars[k]).split('|').map(o => o.split(':'));
+      let option;
+      if (['checked', 'compared'].includes(options[0][1])) {
+        option = options[0];
+      } else if (options[0][1] === 'finish') {
+        const route = rewound ? replay.route : picks;
+        if (queue.length || options[0][0] !== '返回标题·' + route.join('')) {
+          throw new Error('回望记录与实际选择不一致：' + options[0][0]);
+        }
+        if (!rewound && paintings(route.join('')).map(([id]) => id).join() !== [...shown].join()) {
+          throw new Error(route.join('') + ' 画卷与实际看到的插图不一致：' + [...shown].join());
+        }
+        if (replay && !rewound) {
+          rewound = true;
+          queue = replay.route.slice(replay.index);
+          said.length = 0;
+          option = options[replay.index + 1];
+        } else option = options[0];
+      } else {
+        option = options[queue.shift() - 1];
+      }
+      if (!option) throw new Error(scene + '：选项数量不对');
+      i = jump(option[1]) - 1;
+    }
     else if (head === 'jumpLabel' || head === 'changeScene') i = jump(body) - 1;
-    else if (head === 'end') return said;
+    else if (head === 'end') {
+      if (stack.length || queue.length || (replay && !rewound)) throw new Error('提前结束');
+      return said;
+    }
     else if (!COMMANDS.includes(head) && body) said.push(`${head}|${body}`);
   }
   throw new Error(`${scene}：走到头了也没有 end`);
@@ -136,6 +180,17 @@ for (const a of [1, 2]) for (const b of [1, 2, 3]) for (const c of [1, 2]) {
   const want = expected([a, b, c]);
   const got = play([a, b, c]);
   report[name] = want;
+  for (const index of [0, 1, 2]) {
+    const route = [a, b, c];
+    route[index] = route[index] % [2, 3, 2][index] + 1;
+    const again = play([a, b, c], { index, route });
+    const all = expected(route);
+    const start = ['', '|大殿里不生火。', '|散了课，孟铎'][index];
+    const firstLine = all.findIndex(line => line.startsWith(start));
+    if (firstLine < 0 || again.join('\n') !== all.slice(firstLine).join('\n')) {
+      problems.add(name + ' 从第 ' + (index + 1) + ' 处重走后不一致');
+    }
+  }
   const i = Array.from({ length: Math.max(want.length, got.length) }).findIndex((_, k) => want[k] !== got[k]);
   if (i >= 0) {
     bad++;

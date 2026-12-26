@@ -1,0 +1,3 @@
+changeBg:right_hand.webp -enterDuration=510 -next;
+:他把右手从袖子里抽出来，伸到我眼前。五根手指蜷着，伸不直。;
+return;

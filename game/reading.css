@@ -1,0 +1,32 @@
+/* 先于引擎首屏加载。界面复用本机黑体，避免为几个按钮下载整套字库。 */
+@font-face {
+  font-family: WebgalUI;
+  src: local("PingFang SC"), local("Microsoft YaHei"), local("Noto Sans CJK SC"),
+       local("Arial"), url("./template/assets/story.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "思源宋体";
+  src: url("./template/assets/story.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "题字";
+  src: url("./template/assets/title.woff2") format("woff2");
+  font-display: swap;
+}
+.title-enter__initial-background,
+.title-enter__white-background {
+  background: #111923 !important;
+}
+.title-enter-container__center-text {
+  color: #f6ede0;
+}
+.title-enter-container__link-to-github a {
+  color: #cfb48c;
+}
+@font-face {
+  font-family: "资源圆体";
+  src: url("./template/assets/round.woff2") format("woff2");
+  font-display: swap;
+}

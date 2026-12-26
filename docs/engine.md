@@ -1,84 +1,57 @@
-# 引擎与技术记录
+# 引擎与素材记录
 
-## 选型：WebGAL
+《咫尺天涯》用 [WebGAL 4.7.1](https://github.com/OpenWebGAL/WebGAL/releases/tag/4.7.1) 做成静态网页。引擎负责逐句显示、存读档、回想和变量。故事、分支、画面和字体都放在本地，游玩时不调用 AI。
 
-| 项目 | 内容 |
-| --- | --- |
-| 官方仓库 | https://github.com/OpenWebGAL/WebGAL |
-| 可视化编辑器 | https://github.com/OpenWebGAL/WebGAL_Terre |
-| 许可证 | MPL-2.0 |
-| 本项目锁定版本 | 4.7.1（2026-12-22 发布） |
-
-**选它的理由**：专门做网页视觉小说，自带对话、立绘、选项、存档和变量；成品是静态文件，不需要服务器程序。4.7 起可以自定义界面。
-
-**没选 Ren'Py**：它的网页版在图片加载、视频和多线程上有限制。
-
-## 怎么跑起来
+## 运行
 
 | 想做什么 | 怎么做 |
 | --- | --- |
-| 在电脑上玩 | 双击 `开始试玩.cmd`，或运行 `node scripts/preview.mjs`，打开 http://localhost:8420 |
-| 在手机上玩 | 双击 `手机试玩.cmd`，手机连同一个 Wi-Fi，打开窗口里列出的地址 |
-| 核对剧情脚本和定稿 | `node scripts/check-script.mjs`，12 种走法都要显示「和定稿一致」 |
-| 重画占位图 | `python scripts/art/make_placeholders.py`，需要 Pillow 和 numpy |
-| 看引擎自带示例 | `node scripts/preview.mjs --demo` |
+| 电脑试玩 | 双击 `开始试玩.cmd`，或用 Node.js 运行 `node scripts/preview.mjs` 后打开 http://localhost:8420 |
+| 手机试玩 | 在电脑上双击 `手机试玩.cmd`，手机连同一 Wi-Fi，用浏览器打开窗口列出的地址 |
+| 对稿 | `node scripts/check-script.mjs`，每种走法都要显示「和定稿一致」 |
+| 浏览器复查 | 本地服务开着时运行 `node scripts/check-browser.mjs 112 231 --shots`，需要 Playwright 和 Chromium |
+| 看引擎示例 | `node scripts/preview.mjs --demo`，需保留下面提到的原件 |
 
-预览服务把 `engine/`（引擎）和 `game/`（剧情与素材）拼成一个网站，不用先构建。
+**换电脑时准备引擎**
 
-## 目录和引擎文件
+1. 从 [官方发布页](https://github.com/OpenWebGAL/WebGAL/releases/tag/4.7.1) 下载 `WebGAL-4.7.1-web.zip`。
+2. 核对 SHA-256 为 `b2eb0b474cc585ea17e9108392130d0442cb76db427106ce34ff5ba18c270271`。
+3. 解压到项目内 `.downloads/webgal-4.7.1/unzipped/`，把里面除 `game/` 以外的文件复制到 `engine/`。保留本项目自己的 `game/`。
 
-- `engine/`：官方压缩包里除 `game/` 以外的全部文件，没有改动。约 39 MB，其中 38 MB 是 3 个中文字体。不提交进仓库。
-- `.downloads/`：官方压缩包、解压后的原件、文档副本和测试截图。不提交进仓库。
-- `game/template/`、`game/animation/`、`game/userStyleSheet.css`：从官方压缩包复制来的界面和动画文件。
-- `game/scene/`：`start.txt` 是第一场，`s2_louxia.txt` 到 `s5_dengge.txt` 是第二到第五场。
+`engine/` 和 `.downloads/` 均不入库。入口由 `scripts/entry.mjs` 在内存合成，官方原件不改。只对这一版引擎去掉 Live2D 请求和整套 TTF 的声明，载入 `game/reading.css` 及本地 WOFF2 子集。改动入口后须重启本地服务。模板的 `.mjs` 必须以 JavaScript 类型提供。
 
-**换电脑时重新放引擎**：
+## 从剧本到画面
 
-1. 从 https://github.com/OpenWebGAL/WebGAL/releases/tag/4.7.1 下载 `WebGAL-4.7.1-web.zip`（50.6 MB）。
-2. 核对 SHA-256：`b2eb0b474cc585ea17e9108392130d0442cb76db427106ce34ff5ba18c270271`。
-3. 解压到 `.downloads/webgal-4.7.1/unzipped/`，再把里面除 `game/` 以外的文件复制到 `engine/`。
+- `docs/opening-draft.md` 是逐句校对用的原稿，故事设定见 `docs/story.md`。改字先改稿，再改 WebGAL 脚本。每句用英文冒号和分号界定，旁白省略人名。语法见 [WebGAL 文档](https://docs.openwebgal.com)。
+- 从 `game/scene/start.txt` 到 `s5_dengge.txt` 共五场。用 `callScene` 进小场景切镜头或查验，用 `return` 回原处。切图带 `-next`，避免多点一次。片名页显式指定 `black.svg`，避免把背景目录当作图片请求。
+- `deng`、`da`、`meng` 依次记下灯阁、早课、回廊的选择。查窗和对照红泥都可略过，略过不影响后续台词。重新走一场时，保留此前决定。角色选择仍由 WebGAL 原生 `choose` 处理。
+- `game/template/screens/title/watch`、`choose/watch` 分别管封面和互动。正文使用修改后的 `textbox/black`，显示裙摆或靴子时把旁白移到画面上方。底栏取消无配音可回放的按钮。
+- `game/template/journal.js` 只把读完的三次决定组合记到本站浏览器的 `zcty2026:routes:v1`，同一组合只保留最新的一条，最多 12 条。WebGAL 自己保存游戏进度。换域名、浏览器或清站点数据会影响读取。
+- `paintings.mjs` 决定这一趟能看到的画卷，`gallery.js` 负责查看、翻页、无字赏画。每条路线的画卷顺序和实际切过的图都要一致。
 
-**对官方界面做过的改动**：
+## 验证
 
-- `game/template/template.json`：对话框、选项、标题页换成引擎自带的 `black`、`sleek-dark`、`classic` 样式。
-- `game/template/screens/textbox/black/style.scss`：对话框底色加深，否则在雪地和大殿这种亮背景上看不清白字。
+`check-script.mjs` 从文字稿单独推导预期，核对 12 条路径、每条 3 个回走位置及画卷列表。检查器只解析本项目使用的命令，条件只支持变量等于数字。增加新语法时同步补测试。
 
-## 写脚本时要记住的
-
-- 入口是 `game/scene/start.txt`，配置是 `game/config.txt`。语法以官方文档为准：https://docs.openwebgal.com
-- 每句用英文冒号和英文分号；正文里的中文标点不用转义。旁白写成 `:文字;`。
-- 图片切换后面要加 `-next`，不然玩家要多点一下。
-- `:;` 会等玩家点一下。黑屏字幕 `intro` 本身会盖住画面，前面不要再加 `:;`。
-- 用 `setVar` 设的变量换场景后还在，也会跟着存档。本项目用 `deng`、`da`、`meng` 记三次选择，含义写在 `start.txt` 开头。
-- 检查工具只认识本项目用到的语法，条件只支持「变量==数字」。用到新命令时要同时改 `scripts/check-script.mjs`。
-
-## 试过的和没试过的（2026-12-25）
-
-**已试**（电脑上的 Chrome，自动点击）：
-
-- 12 种走法都能从头走到结尾并回到标题，屏幕上的字和定稿一致。
-- 存档后关掉网页，重新打开再读档，能从原处接着玩，前面的选择还记得。
-- 用 Chrome 模拟手机：安卓横屏、iPhone 横屏各走完一整条；安卓竖屏会自动转成横向画面；iPhone 竖屏不会转，画面只占中间一条，要把手机横过来。
-
-**没试**：
-
-- 真手机、Safari、微信里打开。
-- 网速慢时的首次加载。中文字体有 38 MB，发布前要查实际会下载多少，必要时精简字体。
-
-**已知但不影响玩**：引擎会去找 Live2D 文件和编辑器连接，找不到时控制台有报错。本项目不用这两样。
-
-## 发布前要办的事
-
-- [ ] 怎样满足 MPL-2.0 的要求
-- [ ] 引擎自带的 3 个字体各自的许可证
-- [ ] 部署位置（倾向 Cloudflare 静态托管，部署前要用户同意）
-- [ ] 开头的英文提示页「PRESS THE SCREEN TO START」要不要换成中文
+`check-browser.mjs` 运行实际网页。可给出三位走法，或加 `--all` 全跑。附加 `--iphone`、`--android`、`--portrait` 模拟不同屏幕，`--shots` 输出到 `.downloads/shots/`。用 `PLAY_URL` 指定网址，`CHROME_BIN` 指定浏览器。结果只说明程序是否按稿演出。真机、Safari 和真人盲测须另行记录。引擎会探测 WebGAL 编辑器的本地同步连接，纯静态预览无需启动编辑器。
 
 ## 素材来源登记
 
-| 文件 | 用途 | 来源 / 生成工具 | 授权 |
-| --- | --- | --- | --- |
-| `game/background/*.webp` | 占位背景 | `scripts/art/make_placeholders.py` 用代码画的，没用外部图片 | 本项目自有 |
-| `game/figure/*.webp` | 占位剪影 | 同上 | 本项目自有 |
-| 标题图、名牌和灯簿上的字 | 图片里的文字 | 引擎自带的思源宋体 | 发布前核对许可证原文 |
-| `game/template/`、`game/animation/`、`game/userStyleSheet.css` | 界面和动画 | WebGAL 4.7.1 官方压缩包 | MPL-2.0 |
+新插图均为本次按本作文字稿逐镜生成的试演图，工具为 OpenAI ImageGen。人物和道具的一致性参考本次生成的前序画面。竞品截图只作观察，未作为原图、贴图或局部素材使用。生成图按账户适用的 [OpenAI 条款](https://openai.com/policies/terms-of-use/) 使用，不声称独占。入库格式为 WebP。下表图名省略 `game/background/` 和 `.webp`。
+
+| 文件 | 用途 | 来源与许可 |
+| --- | --- | --- |
+| `snow_steps` | 雪阶和标题底图 | 本作生成图 |
+| `lotus`、`embers`、`cold`、`ink`、`kitchen` | 灯阁前后、灯簿、替灯 | 本作生成图 |
+| `ginger`、`hands`、`look_back` | 姜汤、烫伤、上山 | 本作生成图 |
+| `assembly`、`master`、`whisper`、`worried` | 早课、问灯、耳语和反应 | 本作生成图 |
+| `rival`、`boots`、`right_hand` | 孟铎、红泥和旧伤 | 本作生成图 |
+| `visitor`、`lamp`、`still`、`smile`、`candle`、`question` | 登阁、两段收尾 | 本作生成图 |
+| `black.svg` | 片名底色 | 本项目自制纯色 |
+| `game/template/assets/story.woff2` | 灯阁宋体 | [Noto Serif CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Serif)，SIL OFL 1.1 子集 |
+| `game/template/assets/round.woff2` | 界面圆体 | [资源圆体](https://github.com/CyanoHao/Resource-Han-Rounded) 的 WebGAL 4.7.1 随附版本，SIL OFL 1.1 子集 |
+| `game/template/assets/title.woff2` | 题字 | [马善政楷书](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，SIL OFL 1.1 子集 |
+| `game/template/` 官方模板与改写部分、`game/animation/`、`game/userStyleSheet.css` | 界面及演出 | [OpenWebGAL/WebGAL 4.7.1](https://github.com/OpenWebGAL/WebGAL/tree/4.7.1)，MPL-2.0 |
+| `close_*`、`lamps_*`、`corridor`、`hall`、`path_night`、`title`、`tower_foot`、`game/figure/*.webp` | 旧版占位图和剪影，新脚本不再调用 | 本项目 `scripts/art/make_placeholders.py` 绘制，字形来自引擎内思源宋体 |
+
+三份字库的版权和许可文本在 `game/template/assets/*-OFL.txt`。不分发原始整套 TTF。引擎与改写的模板沿用 MPL-2.0。此分支只供试玩，未公开部署。

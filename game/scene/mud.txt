@@ -1,0 +1,7 @@
+; 对照不改三次关键决定。新发现随台词进回想，读完回到孟铎的脸。
+changeBg:boots.webp -enterDuration=380 -next;
+:我没看他的脸。我在看他的靴子。;
+choose:回想今早:compared;
+label:compared;
+:靴帮上有红泥，和许照裙摆上的一个颜色。;
+return;

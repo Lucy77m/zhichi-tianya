@@ -1,0 +1,4 @@
+; 切到台阶远景，回到原场景后保留这幅画。
+changeBg:look_back.webp -enterDuration=700 -next;
+:她走在前面。裙摆上沾着一圈红泥。;
+return;

@@ -1,0 +1,123 @@
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  overflow: hidden;
+  background: #111923 center / cover no-repeat;
+  color: #f5f1e7;
+  font-family: "灯阁宋体", "思源宋体", serif;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #08101a66, transparent 47%),
+              linear-gradient(0deg, #0b152648, transparent 26%);
+}
+.front {
+  position: absolute;
+  inset: 0 auto 0 78px;
+  width: 880px;
+  text-align: center;
+}
+.front h1 {
+  position: relative;
+  height: 940px;
+  margin: 0;
+  font: 274px/1 "题字", "STKaiti", "思源宋体", serif;
+  text-shadow: 0 12px 26px #060f1d80;
+}
+.front h1 span {
+  position: absolute;
+  writing-mode: vertical-rl;
+  top: 119px;
+  left: 398px;
+  transform: rotate(3deg);
+}
+.front h1 span + span {
+  top: 316px;
+  left: 178px;
+  font-size: 267px;
+  transform: rotate(-4deg);
+}
+.front h1 small {
+  position: absolute;
+  font: 48px/64px "灯阁宋体", serif;
+  background: #9d3326;
+  color: #f4dcc0;
+  border: 3px solid #c87c61;
+  border-radius: 9px 3px 8px 4px;
+  box-shadow: inset 0 0 0 5px #94271a, inset 0 0 0 7px #f1b48b;
+  width: 67px;
+  left: 460px;
+  top: 730px;
+  transform: rotate(5deg);
+}
+.front button {
+  cursor: pointer;
+  border: none;
+  color: #f6ecdb;
+  font: 52px/1.25 "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .14em;
+  padding: 34px 38px 34px 45px;
+  background: transparent;
+  text-shadow: 0 3px 14px #020711;
+  transition: color .2s, text-shadow .2s;
+}
+.front .begin {
+  position: relative;
+  min-width: 628px;
+  font-size: 76px;
+  letter-spacing: .21em;
+  padding: 28px 0 32px .21em;
+  color: #ffdfab;
+  background: linear-gradient(to right, transparent, #bf874a22, transparent);
+}
+.begin::before, .begin::after {
+  position: absolute;
+  content: "";
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(to right, transparent, #e1bb7d 30% 70%, transparent);
+}
+.begin::before { top: 0; }
+.begin::after { bottom: 0; }
+.other {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 20px;
+}
+.other button { position: relative; }
+.other button + button::before {
+  position: absolute;
+  left: -4px;
+  top: 48%;
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #caac7b;
+  transform: rotate(45deg);
+}
+.front button:hover, .front button:focus-visible {
+  color: #fff6d7;
+  text-shadow: 0 1px 11px #fcaf50, 0 0 48px #f99f32;
+}
+.snow { position: absolute; inset: 0; pointer-events: none; }
+.snow i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  animation: drift linear infinite;
+}
+@keyframes drift {
+  from { transform: translate(0, -60px); opacity: 0; }
+  23% { opacity: .65; }
+  82% { opacity: .22; }
+  to { transform: translate(-295px, 1460px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+}

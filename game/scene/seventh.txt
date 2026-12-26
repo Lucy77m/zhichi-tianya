@@ -1,0 +1,3 @@
+changeBg:cold.webp -enterDuration=480 -next;
+:不用找。整面墙都亮着，只有第三层左数第七盏是黑的。;
+return;

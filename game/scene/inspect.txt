@@ -1,0 +1,5 @@
+; 守灯规矩。两处查验只推进演出，略过也会回到同一句。
+choose:查看窗和灯油:checked;
+label:checked;
+:窗关着。油是满的。;
+return;

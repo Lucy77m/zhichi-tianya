@@ -1,0 +1,9 @@
+{
+  "screen": "title",
+  "variantId": "watch",
+  "name": "雪阶提灯",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": []
+}

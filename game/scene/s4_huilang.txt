@@ -1,6 +1,6 @@
 ; 第四场　回廊
-changeBg:corridor.webp -next;
-changeFigure:mengduo.webp -id=md -duration=900 -next;
+changeBg:rival.webp -enterDuration=540 -next;
+changeFigure:none -id=md -next;
 :散了课，孟铎在回廊上堵住我。;
 :他右手总缩在袖子里。山上都知道，那只手三年前废在许照剑下。;
 孟铎:「诸灯安好。你也真说得出口。」 -when=da==1;
@@ -9,8 +9,8 @@ changeFigure:mengduo.webp -id=md -duration=900 -next;
 孟铎:「昨晚许照上了后山。我在山口守到后半夜，没见她下来。」;
 何安:「你守着她做什么？」;
 孟铎:「少打听。我就问你，她的灯还亮不亮？」;
-:我没看他的脸。我在看他的靴子。;
-:靴帮上有红泥，和许照裙摆上的一个颜色。;
+callScene:mud.txt;
+changeBg:rival.webp -enterDuration=420 -next;
 choose:「灭了。寅时灭的。」:gaosu|「她的灯好好的。」:manzhe;
 
 label:gaosu;
@@ -28,7 +28,7 @@ label:manzhe;
 setVar:meng=2;
 何安:「她的灯好好的。」;
 孟铎:「哦。」;
-:他把右手从袖子里抽出来，伸到我眼前。五根手指蜷着，伸不直。;
+callScene:right_hand.txt;
 孟铎:「三年前，我也替她瞒过一回。」;
 孟铎:「瞒完就这样了。你自己掂量。」;
 

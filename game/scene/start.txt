@@ -9,12 +9,12 @@ setVar:meng=0;
 changeFigure:none -id=xz -next;
 changeFigure:none -id=sz -next;
 changeFigure:none -id=md -next;
-changeBg:lamps_lit.webp -next;
+changeBg:lotus.webp -enterDuration=360 -next;
 :我正往灯里添油，背后暗了一块。;
-changeBg:lamps_out.webp -enterDuration=500 -exitDuration=500 -next;
+changeBg:embers.webp -enterDuration=500 -exitDuration=500 -next;
 :回头看，三百多盏灯，少了一盏。;
 :灯灭了，先看窗，再看油，最后看名牌。;
-:窗关着。油是满的。;
+callScene:inspect.txt;
 :名牌我没看。第三层，左数第七盏，我闭着眼都摸得到。;
 :是许照师姐的灯。;
 :灯芯还是温的。我拿火折子去点，火一挨上灯芯就没了。;
@@ -26,25 +26,25 @@ choose:照规矩，把她的名字写进灯簿:ji|去灶间拿盏油灯，先顶
 
 label:ji;
 setVar:deng=1;
-:我写：寅时三刻，许照，灯灭。;
+callScene:write.txt;
 :八个字写了很久。「照」字底下那四点，洇成了一团。;
-:钟绳挂在窗外。我推开窗，手已经搭上去了。;
+callScene:bell.txt;
 jumpLabel:shandao;
 
 label:ding;
 setVar:deng=2;
-changeBg:lamps_fake.webp -next;
+changeBg:kitchen.webp -enterDuration=360 -next;
 :灶间那盏油灯，个头和魂灯差不多。我把它搁在她的名牌后面，点着了。;
 :远看一模一样。;
 :只是魂灯不怕风，这盏怕。我从旁边走过去，火苗都要歪一歪。;
 :我去塞窗缝。;
 
 label:shandao;
-changeBg:path_night.webp -next;
+changeBg:snow_steps.webp -enterDuration=900 -exitDuration=750 -next;
 :雪下了一夜，山道全白了。;
 :石阶上有个人，提着灯笼，正往上走。;
 :她抬起头，看见了我，冲我挥了挥手。;
 :是许照。;
 changeBg:none -next;
-intro:咫尺天涯 -fontSize=large -fontColor=rgba(240, 232, 218, 1) -delayTime=2600;
+intro:咫尺天涯 -backgroundImage=black.svg -fontSize=large -fontColor=rgba(240, 232, 218, 1) -delayTime=2600;
 changeScene:s2_louxia.txt;

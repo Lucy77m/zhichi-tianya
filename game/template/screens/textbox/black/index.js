@@ -216,13 +216,15 @@ export function TextBoxBlack(props) {
     const hasContent = props.dialogSegments.some((s) => s !== '') || props.showName !== '';
     if (!props.visible || (!hasContent && !props.isPreview))
         return null;
+    // 裙摆与靴子都在画面下缘，提到它们时把旁白移到上方。
+    const detail = /裙摆|哪里踩来|他的靴子|靴帮/.test(props.dialogSegments.join(''));
     const fontPx = `${(props.fontSizePercent / 100) * 25.6}px`;
     const miniAvatarOffClass = props.miniAvatarUrl === '' ? ' TextBox_main_miniavatarOff' : '';
     const nameNode = sdk.renderRichTextLines(nameLines, {
         isSettled: true,
         dialogKey: `${props.currentDialogKey}-name`,
     });
-    return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "TextBox_Container", style: { fontFamily: props.fontFamily }, children: [_jsx("div", { className: `TextBox_Background${miniAvatarOffClass}`, style: { opacity: props.textboxOpacity / 100 } }), _jsxs("div", { className: `TextBox_main${miniAvatarOffClass}`, children: [_jsx("div", { className: "TextBox_miniAvatarContainer", children: props.miniAvatarUrl !== '' && (_jsx("img", { className: "TextBox_miniAvatarImg", alt: "miniAvatar", src: props.miniAvatarUrl })) }), props.isHasName && (_jsxs(_Fragment, { children: [_jsx("div", { className: "TextBox_ShowName_Background", style: { opacity: props.textboxOpacity / 100 }, children: _jsx("span", { style: { opacity: 0 }, children: nameNode }) }), _jsx("div", { className: "TextBox_showName", children: nameNode })] })), _jsx("div", { className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`, style: {
+    return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "TextBox_Container", "data-detail": detail, style: { fontFamily: props.fontFamily }, children: [_jsx("div", { className: `TextBox_Background${miniAvatarOffClass}`, style: { opacity: props.textboxOpacity / 100 } }), _jsxs("div", { className: `TextBox_main${miniAvatarOffClass}`, children: [_jsx("div", { className: "TextBox_miniAvatarContainer", children: props.miniAvatarUrl !== '' && (_jsx("img", { className: "TextBox_miniAvatarImg", alt: "miniAvatar", src: props.miniAvatarUrl })) }), props.isHasName && (_jsxs(_Fragment, { children: [_jsx("div", { className: "TextBox_ShowName_Background", style: { opacity: props.textboxOpacity / 100 }, children: _jsx("span", { style: { opacity: 0 }, children: nameNode }) }), _jsx("div", { className: "TextBox_showName", children: nameNode })] })), _jsx("div", { className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`, style: {
                                 fontSize: fontPx,
                             }, children: sdk.renderRichTextLines(textLines, {
                                 isSettled: !props.isPreview && props.settledSignal > 0,

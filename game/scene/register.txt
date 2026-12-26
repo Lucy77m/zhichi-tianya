@@ -1,0 +1,3 @@
+changeBg:ink.webp -enterDuration=420 -next;
+:灯簿还摊在桌上。我想去合上，晚了一步。;
+return;

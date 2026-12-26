@@ -138,3 +138,46 @@
     opacity: 1;
   }
 }
+
+/* 试读没有语音。只保留可用的操作，留出横屏触摸的间距。 */
+.BottomControlPanel_main {
+  bottom: 0;
+  right: 50px;
+  height: 105px;
+  padding: 0;
+  background: linear-gradient(90deg, transparent, #05081145 20%, #05081145);
+}
+.BottomControlPanel_button {
+  padding: 2px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  min-width: 100px;
+}
+.BottomControlPanel_button_icon { top: 0; }
+.BottomControlPanel_button:not([data-action="lock"]) .BottomControlPanel_button_icon {
+  display: none;
+}
+.BottomControlPanel_button_text {
+  padding: 0;
+  bottom: 0;
+  color: #edede9;
+  letter-spacing: .08em;
+  font: 38px "灯阁宋体", "思源宋体", serif;
+}
+.BottomControlPanel_button:hover, .BottomControlPanel_button.active {
+  background: none;
+}
+.BottomControlPanel_button:hover .BottomControlPanel_button_text,
+.BottomControlPanel_button.active .BottomControlPanel_button_text {
+  color: #ffd796;
+  text-shadow: 0 0 12px #be7433;
+}
+.BottomControlPanel_button[data-action="replay"] { display: none; }
+@media (max-height: 540px), (max-width: 880px) {
+  .BottomControlPanel_main { right: 72px; height: 130px; }
+  .BottomControlPanel_fastSlWrapper { display: none; }
+  .BottomControlPanel_button { min-width: 166px; padding-inline: 33px; }
+  .BottomControlPanel_button_text { font-size: 46px; }
+}

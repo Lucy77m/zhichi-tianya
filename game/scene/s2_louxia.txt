@@ -1,6 +1,6 @@
 ; 第二场　灯阁楼下
-changeBg:tower_foot.webp -next;
-changeFigure:xuzhao_bowl.webp -id=xz -duration=900 -next;
+changeBg:ginger.webp -enterDuration=560 -next;
+changeFigure:none -id=xz -next;
 许照:「小安，站在风口做什么？下来，趁热。」;
 :她端着一只粗陶碗。姜汤，满满一碗，冒着热气。;
 许照:「昨晚睡得好不好？」;
@@ -8,14 +8,14 @@ changeFigure:xuzhao_bowl.webp -id=xz -duration=900 -next;
 许照:「问你话呢。又守着灯打瞌睡了？」;
 何安:「……没睡。」;
 许照:「那更要喝。拿着。」;
-changeFigure:xuzhao.webp -id=xz -next;
+changeBg:hands.webp -enterDuration=420 -next;
 :我接过来，差点把碗扔出去。;
 何安:「烫！」;
 许照:「烫吗？」;
 :她低头看自己的手。十根手指通红，指肚上已经起了泡。;
 :她把手缩回袖子里。;
 许照:「天太冷，冻木了。走吧，早课要迟了。」;
-:她走在前面。裙摆上沾着一圈红泥。;
+callScene:steps.txt;
 :一路都是雪，不知道她从哪里踩来的。;
 许照:「上元节那天，你找人换个班吧。」;
 何安:「还有二十三天呢。」;

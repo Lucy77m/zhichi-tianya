@@ -1,0 +1,10 @@
+; 两种神情。与第二次选择一起读档，回廊重走也不会串线。
+
+jumpLabel:worried -when=da==3;
+changeBg:whisper.webp -enterDuration=500 -next;
+:我坐回去。许照凑到我耳边。;
+return;
+label:worried;
+changeBg:worried.webp -enterDuration=500 -next;
+:我张了张嘴。许照也在看我，眼圈已经红了。她凑到我耳边。;
+return;

@@ -1,35 +1,27 @@
 # 咫尺天涯
 
-> 创建日期：2026-12-25 · 状态：开头 5 分钟可以玩了，等试玩反馈
+> 我正往灯里添油，背后暗了一块。
+> 回头看，三百多盏灯，少了一盏。
 
-## 项目一句话目标
+![雪阶上的来人](game/background/snow_steps.webp)
 
-一部点开链接就能玩的修仙题材网页 galgame，重点是剧情和人物恩怨。
+一部在电脑和手机浏览器里读的修仙悬疑视觉小说。你是守灯弟子何安。师姐许照的魂灯灭了，天亮时，她照常来送姜汤。
 
-> 你是宗门里看守魂灯的弟子。人死，灯灭。
-> 昨夜，师姐的魂灯灭了。今天早上，她照常来上早课。
+目前能玩到约五分钟的序章。查灯、认红泥，自己决定在谁面前说真话。五场戏有三次决定、十二种走法，两处不同的收尾。读完可以从灯阁、早课或回廊重走，也可以打开「此行画卷」，重看自己一路遇见的画面。
 
-## 目录说明
+## 开始试玩
 
-- `AGENTS.md`：给 AI 看的项目边界和工作规则
-- `plans/SPEC.md`：目标、禁忌和验收标准
-- `plans/CURRENT.md`：现在做到哪、下一步做什么
-- `plans/archive/`：历史计划归档
-- `docs/story.md`：故事、人物和待定问题（含剧透）
-- `docs/opening-draft.md`：开头 5 分钟的定稿文字
-- `docs/engine.md`：WebGAL 引擎的用法、验证结果和素材来源
-- `engine/`：WebGAL 引擎文件，不进仓库
-- `scripts/`：本地预览、对稿检查和占位图生成
-- `game/scene/`：剧情脚本
-- `game/background/`、`game/figure/`、`game/bgm/`：背景、立绘、音乐（目前是占位图，没有音乐）
+先按 [引擎说明](docs/engine.md) 放好 WebGAL 4.7.1，电脑需要 Node.js。
 
-## 运行 / 预览 / 验证方式
+- Windows 电脑双击 `开始试玩.cmd`。其他系统运行 `node scripts/preview.mjs`，打开 http://localhost:8420 。
+- 手机和电脑连同一个 Wi-Fi，在电脑双击 `手机试玩.cmd`，或运行 `node scripts/preview.mjs --lan`。用手机浏览器打开窗口中列出的地址，推荐横屏。
+- 点击画面推进。两次查验可略过。手动存档和回望记录留在当前浏览器与网址，换设备不会自动同步。
 
-- 电脑上玩：双击 `开始试玩.cmd`
-- 手机上玩：双击 `手机试玩.cmd`，手机连同一个 Wi-Fi，打开窗口里列出的地址
+## 项目内页（含剧透）
 
-需要电脑上装有 Node.js。更多命令见 `docs/engine.md`。
+- [本次玩法、镜头和试玩记录表](docs/playtest.md)
+- [开头文字稿](docs/opening-draft.md)与[人物及尚未确定的故事问题](docs/story.md)
+- [引擎、素材来源和测试](docs/engine.md)
+- [当前进度](plans/CURRENT.md)与[验收底线](plans/SPEC.md)
 
-## 和旧项目的关系
-
-GitHub 上已有一个同名私有仓库 `zhichi-tianya`，是 2026 年 6 月的 Python 修仙模拟器。本项目只沿用名字，不沿用它的代码和人物数据。
+剧情放在 `game/scene/`，演出图放在 `game/background/`，界面和回望放在 `game/template/`。改完正文运行 `node scripts/check-script.mjs`。本项目只沿用旧 Python 模拟器的名字，代码与角色数据独立。
