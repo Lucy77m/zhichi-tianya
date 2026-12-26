@@ -14,6 +14,8 @@
 
 **换电脑时准备引擎**
 
+首次运行由 `scripts/setup-engine.mjs` 自动下载、校验并解压。电脑需有 curl 和 unzip（Windows 使用 curl.exe 与 tar.exe）。若自动下载失败，可将官方包放到 `.downloads/webgal-4.7.1/webgal.zip` 后重试。完全手动的步骤如下。
+
 1. 从 [官方发布页](https://github.com/OpenWebGAL/WebGAL/releases/tag/4.7.1) 下载 `WebGAL-4.7.1-web.zip`。
 2. 核对 SHA-256 为 `b2eb0b474cc585ea17e9108392130d0442cb76db427106ce34ff5ba18c270271`。
 3. 解压到项目内 `.downloads/webgal-4.7.1/unzipped/`，把里面除 `game/` 以外的文件复制到 `engine/`。保留本项目自己的 `game/`。
@@ -50,9 +52,13 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 `check-script.mjs` 从文字稿单独推导预期，核对三组按钮文案、12 条路径、每条 3 个回走位置及画卷列表。检查器只解析本项目使用的命令，条件只支持变量等于数字。增加新语法时同步补测试。
 
-`check-browser.mjs` 运行实际网页。可给出三位走法，或加 `--all` 全跑。附加 `--iphone`、`--android`、`--portrait` 模拟不同屏幕，`--shots` 输出到 `.downloads/shots/`。加 `--save` 在早课子场景内的第八格存档、取消覆盖、关页重开并读档，之后逐句核对到最后。加 `--replay` 再分别从回廊、早课、灯阁改一次决定，并核对标题回望的顺序。用 `PLAY_URL` 指定网址，`CHROME_BIN` 指定浏览器。结果只说明程序是否按稿演出。真机、Safari 和真人盲测须另行记录。引擎会探测 WebGAL 编辑器的本地同步连接，纯静态预览无需启动编辑器。
+`check-browser.mjs` 运行实际网页。可给出三位走法，或加 `--all` 全跑。附加 `--iphone`、`--android`、`--portrait` 模拟不同屏幕，`--shots` 输出到 `.downloads/shots/`。加 `--save` 在早课子场景内的第八格存档、取消覆盖、关页重开并读档，之后逐句核对到最后。加 `--replay` 再分别从回廊、早课、灯阁改一次决定，并核对标题回望的顺序。用 `PLAY_URL` 指定网址，`CHROME_BIN` 指定浏览器。结果只说明程序是否按稿演出。真机、Safari 和真人盲测须另行记录。合成入口关闭了编辑器同步请求。
 
 使用 Playwright 自带的 Firefox 测本地文件时，设 `PLAY_URL` 为 `dist/reader.html` 的绝对 file URL，再运行 `node scripts/check-browser.mjs --firefox --controls --save --replay 121`。脚本会检查是否额外请求其他文件或网络资源。Chromium 禁止打开本地文件时，改用本机 HTTP 服务下的 `/reader.html` 路径测试。
+
+## 发行目录
+
+执行 `npm ci` 后运行 `npm run build` 生成静态目录，或用 `npm run package` 同时生成离线 ZIP。运行 `npm run preview` 测发行目录。入口可在 WebGL 不可用时转到同目录的 reader.html。打包只带运行需要的引擎资源、游戏、许可和入口适配源码。ZIP 另附本地预览脚本和说明。构建工具 esbuild 与 fflate 不参与游戏运行。
 
 ## 素材来源登记
 
@@ -67,6 +73,7 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 | `rival`、`boots`、`right_hand` | 孟铎、红泥和旧伤 | 本作生成图 |
 | `visitor`、`lamp`、`still`、`smile`、`candle`、`question` | 登阁、两段收尾 | 本作生成图 |
 | `scripts/reader/`、单文件版 | 共享界面所用 Preact 10.29.8 | [Preact](https://github.com/preactjs/preact)，MIT，见 `licenses/Preact-MIT.txt` |
+| `game/icon.svg` | 网页图标和加载标记 | 本项目自绘矢量图形 |
 | `black.svg` | 片名底色 | 本项目自制纯色 |
 | `game/template/assets/story.woff2` | 灯阁宋体 | [Noto Serif CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Serif)，SIL OFL 1.1 子集 |
 | `game/template/assets/round.woff2` | 界面圆体 | [资源圆体](https://github.com/CyanoHao/Resource-Han-Rounded) 的 WebGAL 4.7.1 随附版本，SIL OFL 1.1 子集 |

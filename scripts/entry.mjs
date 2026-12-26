@@ -16,10 +16,14 @@ export async function makeRuntime(engine) {
   // 只调整 sceneFetcher 内的读文件一步，保留 URL 检查、Promise 约定及未知文件的原始路径。
   const fetchScene = 'Vr.get(r).then(o=>{const a=o.data.toString();t(a)})';
   const phoneAlert = 'xk&&window.innerWidth<=window.innerHeight&&alert(';
+  const editor = 'Yhe(),tme()};function _me(';
+  if (js.split(editor).length !== 2) throw Error('找不到 WebGAL 编辑器预览连接的入口。');
   if (js.split(fetchScene).length !== 2 || js.split(phoneAlert).length !== 2) {
     throw new Error('找不到唯一的场景读取点或竖屏提示，请检查引擎版本。');
   }
   return `const zctyScenes = JSON.parse(document.getElementById("zcty-scenes").textContent);\n` + js
+    // 成品没有编辑器，避免反复请求同一地址上的 /api/webgalsync。
+    .replace(editor, 'Yhe()};function _me(')
     .replace(fetchScene, `if(Object.hasOwn(zctyScenes,r)){t(zctyScenes[r]);return;}${fetchScene}`)
     .replace(phoneAlert, '!window.__WEBGAL_DEVICE_INFO__.isIOSPhone&&' + phoneAlert);
 }
@@ -39,7 +43,40 @@ async function sceneData(game) {
   return JSON.stringify(Object.fromEntries(entries)).replaceAll('<', '\\u003c');
 }
 
-export async function makeEntry(engine, game) {
+// 仅在同时带 reader.html 的发行目录启用。单 HTML 不需要服务器，可直接用文件方式打开。
+function loadEdition(runtime) {
+  const read = () => location.replace('./reader.html');
+  if (location.protocol === 'file:') return read();
+  let supported = false;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    supported = !!context;
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { /* 浏览器可通过隐私设置禁用三维画布。 */ }
+  if (!supported) return read();
+  import(runtime).catch(read);
+}
+
+function launch(html, portable) {
+  const tag = '<script type="module" crossorigin src=".' + runtimePath + '"></script>';
+  if (!html.includes(tag)) throw Error('找不到 WebGAL 主脚本。');
+  const link = portable ? '<a href="./reader.html">加载太久？直接试读</a>' : '';
+  const splash = `<div id="lantern-load" role="status">
+      <img src="./game/icon.svg" alt="" />正在点灯${link}
+    </div>`;
+  return html
+    .replace(tag, () => portable ?
+      `<script type="module">(${loadEdition.toString()})(".${runtimePath}");</script>` : tag)
+    .replace('<body>', () => '<body>\n    ' + splash)
+    .replace('<link rel="icon" type="image/x-icon" href="./icons/favicon.ico" />',
+      '<link rel="icon" type="image/svg+xml" href="./game/icon.svg" />')
+    .replace('<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />',
+      '<meta name="theme-color" content="#0c1119" />');
+}
+
+export async function makeEntry(engine, game, { portable = false } = {}) {
   const scenes = await sceneData(game);
   const html = await readFile(join(engine, 'index.html'), 'utf8');
   const sheet = html.match(/<link rel="stylesheet" crossorigin href="\.\/(assets\/index-[\w-]+\.css)">/);
@@ -50,7 +87,7 @@ export async function makeEntry(engine, game) {
   const css = (await readFile(join(engine, sheet[1]), 'utf8')).replace(/@font-face\{[^}]+\}/g, '');
   if (css.includes('url(')) throw new Error('引擎样式含有其他资源，请先核查版本。');
   // 沿用官方已计算的竖屏旋转结果，避免 iPhone 竖拿时只用到屏幕中间一小条。
-  return html
+  return launch(html, portable)
     .replace(/if \(isIOS\) \{(\s+const zoomWi = w \/ targetWidth;)/, 'if (deviceInfo.isIPad) {$1')
     .replace('<title>WebGAL</title>', () => `<title>咫尺天涯</title>
     <script type="application/json" id="zcty-scenes">${scenes}</script>`)

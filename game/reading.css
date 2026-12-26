@@ -35,3 +35,34 @@
 /* 舞台先按 2560 × 1440 排版再缩放。切焦点不能把整个游戏滚出窗口。 */
 html, body, #root { overflow: clip !important; }
 body { position: fixed; inset: 0; }
+
+/* 首屏等候只在标题装好之前出现。允许慢网络直接切到单文件版。 */
+#lantern-load {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  background: linear-gradient(110deg, #080d17cf, #080d176b), url("./background/snow_steps.webp") center / cover;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vmin, 26px);
+  font: clamp(18px, 3.6vmin, 32px) "思源宋体", serif;
+  color: #ffe2ae;
+  text-shadow: 0 1px 10px #17181a;
+  letter-spacing: .28em;
+  padding-left: .28em;
+}
+#lantern-load img { width: clamp(62px, 13vmin, 104px); }
+#lantern-load a {
+  position: absolute;
+  bottom: 9%;
+  font-size: clamp(16px, 2.7vmin, 27px);
+  color: #fff8ee;
+  padding: 14px 18px;
+  letter-spacing: .12em;
+  text-underline-offset: .4em;
+  visibility: hidden;
+  animation: showReader 0s 8s forwards;
+}
+@keyframes showReader { to { visibility: visible; } }

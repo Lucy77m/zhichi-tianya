@@ -2,15 +2,22 @@
   "name": "zhichi-tianya",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node scripts/preview.mjs",
     "test": "node scripts/check-script.mjs",
-    "build": "node scripts/build-reader.mjs",
+    "setup": "node scripts/setup-engine.mjs",
+    "build": "node scripts/build.mjs",
+    "build:reader": "node scripts/build-reader.mjs",
+    "package": "node scripts/build.mjs --zip",
+    "preview": "node scripts/preview.mjs --dist",
     "test:browser": "node scripts/check-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "fflate": "0.8.2",
     "preact": "10.29.8"
   }
 }

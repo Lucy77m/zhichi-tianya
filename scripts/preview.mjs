@@ -2,11 +2,11 @@
 // 用法：node scripts/preview.mjs            只有本机能打开
 //       node scripts/preview.mjs --lan      同一 Wi-Fi 下的手机也能打开
 //       node scripts/preview.mjs --demo     跑引擎自带的示例
-//       加 --open 会顺便打开浏览器
+//       node scripts/preview.mjs --dist     只提供发行目录，不需要引擎原件或 npm 依赖
+//       Windows 加 --open 会顺便打开浏览器
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
-import { makeEntry, makeRuntime, makeServiceWorker, runtimePath } from './entry.mjs';
 import { stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
@@ -16,21 +16,31 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2);
 const lan = args.includes('--lan');
 const demo = args.includes('--demo');
+const dist = args.includes('--dist');
+if (demo && dist) throw Error('--demo 与 --dist 只能选一个。');
 const port = Number(process.env.PORT) || (demo ? 8421 : 8420);
 const openBrowser = () => {
-  if (args.includes('--open')) spawn('cmd', ['/c', 'start', '', `http://localhost:${port}/`], { stdio: 'ignore' });
+  if (args.includes('--open') && process.platform === 'win32') spawn('cmd', ['/c', 'start', '', `http://localhost:${port}/`], { stdio: 'ignore' });
 };
 
-const engineDir = join(root, 'engine');
+const engineDir = join(root, dist ? 'dist' : 'engine');
 const gameDir = demo ? join(root, '.downloads/webgal-4.7.1/unzipped/game') : join(root, 'game');
-
-if (!existsSync(join(engineDir, 'index.html'))) {
-  console.error('找不到引擎文件，请按 docs/engine.md 里的步骤把引擎放进 engine/。');
+const dynamic = !dist && !demo;
+if (dist && !existsSync(join(engineDir, 'index.html'))) {
+  console.error('请解压完整试玩包，或先运行 npm run build。');
   process.exit(1);
 }
+if (!dist) {
+  const { ensureEngine } = await import('./setup-engine.mjs');
+  await ensureEngine({ demo }).catch(error => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}
 
-const runtime = demo ? null : await makeRuntime(engineDir);
-const worker = demo ? null : await makeServiceWorker(engineDir, runtime);
+const entry = dynamic && await import('./entry.mjs');
+const runtime = dynamic && await entry.makeRuntime(engineDir);
+const worker = dynamic && await entry.makeServiceWorker(engineDir, runtime);
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -60,17 +70,18 @@ const server = createServer(async (req, res) => {
     return fail(400);
   }
   if (path.endsWith('/')) path += 'index.html';
-  const inGame = path.startsWith('/game/');
+  if (dynamic && path === '/manifest.json') path = '/game/manifest.json';
+  const inGame = !dist && path.startsWith('/game/');
   const base = inGame ? gameDir : engineDir;
   const file = resolve(base, '.' + (inGame ? path.slice('/game'.length) : path));
   if (!file.startsWith(base + sep)) return fail(403);
   try {
-    if (!demo && (path === runtimePath || path === '/webgal-serviceworker.js')) {
+    if (dynamic && (path === entry.runtimePath || path === '/webgal-serviceworker.js')) {
       res.writeHead(200, { 'Content-Type': types['.js'], 'Cache-Control': 'no-cache' });
-      return res.end(req.method === 'HEAD' ? undefined : path === runtimePath ? runtime : worker);
+      return res.end(req.method === 'HEAD' ? undefined : path === entry.runtimePath ? runtime : worker);
     }
-    if (!demo && file === join(engineDir, 'index.html')) {
-      const html = await makeEntry(engineDir, gameDir);
+    if (dynamic && file === join(engineDir, 'index.html')) {
+      const html = await entry.makeEntry(engineDir, gameDir);
       res.writeHead(200, { 'Content-Type': types['.html'], 'Cache-Control': 'no-store' });
       return res.end(req.method === 'HEAD' ? undefined : html);
     }
@@ -80,7 +91,7 @@ const server = createServer(async (req, res) => {
       'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'Content-Length': info.size,
       // 同一幅图会被预取、舞台和背景分别请求。仅短暂缓存静态素材，脚本与样式始终重新验证。
-      'Cache-Control': path.startsWith('/assets/') ? 'max-age=86400'
+      'Cache-Control': path.startsWith('/assets/') && !path.startsWith('/assets/index-') ? 'max-age=86400'
         : /\.(webp|woff2)$/.test(path) ? 'private, max-age=300' : 'no-cache',
     });
     if (req.method === 'HEAD') return res.end();

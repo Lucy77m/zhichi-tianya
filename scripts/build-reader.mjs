@@ -86,7 +86,7 @@ export async function buildReader() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1119">
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml;base64,${await readFile(resolve(root, 'game/icon.svg'), 'base64')}">
 <title>咫尺天涯 · 序</title>
 <style>${await styleSheet(art)}</style>
 </head>

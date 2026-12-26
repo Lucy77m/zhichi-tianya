@@ -12,6 +12,7 @@ function Cover({ onStart, onContinue, canContinue, enableContinue, onOpenLoad, o
     // 本篇没有声音或片头，直接显示菜单。第一次真实操作再通知引擎进入。
     const intro = document.querySelector('.html-body__title-enter');
     if (intro) intro.hidden = true;
+    document.getElementById('lantern-load')?.remove();
     const enter = () => intro?.click();
     window.addEventListener('click', enter, { once: true, capture: true });
     return () => window.removeEventListener('click', enter, true);

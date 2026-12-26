@@ -13,7 +13,7 @@
 
 **收到单个 HTML 文件**　下载后用电脑浏览器直接打开。里面含插图、字体和完整序章，离线也能看。聊天软件的文件预览可能不支持交互。存档放在浏览器内，移动或改名后有可能找不到原进度。
 
-**从源码运行**　先按 [引擎说明](docs/engine.md) 放好 WebGAL 4.7.1，电脑需要 Node.js。
+**从源码运行**　电脑需要 Node.js 18 或更高版本。首次运行会自动下载并核对 WebGAL 4.7.1，下载失败时见[引擎说明](docs/engine.md)。
 
 - Windows 电脑双击 `开始试玩.cmd`。其他系统运行 `node scripts/preview.mjs`，打开 http://localhost:8420 。
 - 手机和电脑连同一个 Wi-Fi，在电脑双击 `手机试玩.cmd`，或运行 `node scripts/preview.mjs --lan`。用手机浏览器打开窗口中列出的地址，推荐横屏。
@@ -21,7 +21,11 @@
 
 **自己生成单文件**　需要 Node.js 18 以上。在项目目录执行 `npm ci` 和 `node scripts/build-reader.mjs`，取走 `dist/reader.html` 即可。单文件与 WebGAL 主版共用剧情和插图，存档各自独立。
 
+**生成完整试玩包**　在项目目录执行 `npm ci` 和 `npm run package`，解压 `release/咫尺天涯-守灯试玩.zip` 后按「试玩说明.txt」操作。
+
 ## 项目内页（含剧透）
+
+- [给下一位 AI 的交接文档](docs/HANDOFF.md)
 
 - [本次玩法、镜头和试玩记录表](docs/playtest.md)
 - [开头文字稿](docs/opening-draft.md)与[人物及尚未确定的故事问题](docs/story.md)

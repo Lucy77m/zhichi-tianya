@@ -1,0 +1,15 @@
+{
+  "name": "咫尺天涯 · 守灯序章",
+  "short_name": "咫尺天涯",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "description": "师姐的魂灯灭了。天亮时，她照常来送姜汤。",
+  "background_color": "#0c1119",
+  "theme_color": "#0c1119",
+  "orientation": "landscape",
+  "icons": [
+    { "src": "./game/icon.svg", "type": "image/svg+xml", "sizes": "any" }
+  ]
+}
