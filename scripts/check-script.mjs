@@ -44,12 +44,13 @@ function lines(block, pick) {
 function expected([a, b, c]) {
   const pick = (q) => {
     const head = q.find((l) => l.trim()) ?? '';
-    if (head.startsWith('这里按「选择二」换一句')) {
-      const key = `- 选过${'甲乙丙'[b - 1]}`;
+    const variant = head.match(/^这里按「选择([一二三])」换一句/);
+    if (variant) {
+      const choice = { 一: a, 二: b, 三: c }[variant[1]];
+      const key = `- 选过${'甲乙丙'[choice - 1]}`;
       return [q.find((l) => l.startsWith(key)).slice(key.length).trim()];
     }
     if (head.startsWith('只有「选择一选乙')) return a === 2 && b === 3 ? q.slice(q.indexOf(head) + 1) : [];
-    if (head.startsWith('只有「选择三选甲')) return c === 1 ? q.slice(q.indexOf(head) + 1) : [];
     throw new Error(`看不懂的条件：${head}`);
   };
   return [
@@ -65,6 +66,12 @@ function expected([a, b, c]) {
     a === 2 ? cut('### 结尾一', '### 结尾二') : cut('### 结尾二', null),
   ].flatMap((x) => lines(x, pick));
 }
+
+// 标题下面的选项也属于剧本，不能只核对白。
+const decisions = [...'一二三'].map(n => {
+  const block = cut('### 选择' + n, '#### 选了甲');
+  return [...block.matchAll(/^- \*\*[甲乙丙]\*\*：(.*)$/gm)].map(m => m[1].trim());
+});
 
 // ---------- 游戏脚本（只实现本项目用到的语法） ----------
 const problems = new Set();
@@ -101,6 +108,7 @@ function parse(scene) {
 
 function play(picks, replay) {
   const stack = [];
+  let decision = 0;
   let rewound = false;
   const vars = {};
   const said = [];
@@ -153,11 +161,16 @@ function play(picks, replay) {
         }
         if (replay && !rewound) {
           rewound = true;
+          decision = replay.index;
           queue = replay.route.slice(replay.index);
           said.length = 0;
           option = options[replay.index + 1];
         } else option = options[0];
       } else {
+        if (options.map(([text]) => text).join('|') !== decisions[decision]?.join('|')) {
+          problems.add(scene + '：第 ' + (decision + 1) + ' 个选择和稿中选项不符');
+        }
+        decision++;
         option = options[queue.shift() - 1];
       }
       if (!option) throw new Error(scene + '：选项数量不对');
@@ -199,4 +212,4 @@ for (const a of [1, 2]) for (const b of [1, 2, 3]) for (const c of [1, 2]) {
 }
 for (const p of problems) console.error(p);
 if (process.argv.includes('--json')) console.log(JSON.stringify(report));
-process.exit(bad || problems.size ? 1 : 0);
+process.exitCode = bad || problems.size ? 1 : 0;

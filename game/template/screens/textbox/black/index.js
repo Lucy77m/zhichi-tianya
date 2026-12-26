@@ -217,7 +217,7 @@ export function TextBoxBlack(props) {
     if (!props.visible || (!hasContent && !props.isPreview))
         return null;
     // 裙摆与靴子都在画面下缘，提到它们时把旁白移到上方。
-    const detail = /裙摆|哪里踩来|他的靴子|靴帮/.test(props.dialogSegments.join(''));
+    const detail = /裙摆|踩的泥|他的靴子|靴帮/.test(props.dialogSegments.join(''));
     const fontPx = `${(props.fontSizePercent / 100) * 25.6}px`;
     const miniAvatarOffClass = props.miniAvatarUrl === '' ? ' TextBox_main_miniavatarOff' : '';
     const nameNode = sdk.renderRichTextLines(nameLines, {

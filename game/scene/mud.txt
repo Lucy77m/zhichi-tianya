@@ -3,5 +3,5 @@ changeBg:boots.webp -enterDuration=380 -next;
 :我没看他的脸。我在看他的靴子。;
 choose:回想今早:compared;
 label:compared;
-:靴帮上有红泥，和许照裙摆上的一个颜色。;
+:靴帮上也有红泥。跟许照裙摆上的，一个颜色。;
 return;

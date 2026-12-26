@@ -31,7 +31,7 @@
 
 ## 验证
 
-`check-script.mjs` 从文字稿单独推导预期，核对 12 条路径、每条 3 个回走位置及画卷列表。检查器只解析本项目使用的命令，条件只支持变量等于数字。增加新语法时同步补测试。
+`check-script.mjs` 从文字稿单独推导预期，核对三组按钮文案、12 条路径、每条 3 个回走位置及画卷列表。检查器只解析本项目使用的命令，条件只支持变量等于数字。增加新语法时同步补测试。
 
 `check-browser.mjs` 运行实际网页。可给出三位走法，或加 `--all` 全跑。附加 `--iphone`、`--android`、`--portrait` 模拟不同屏幕，`--shots` 输出到 `.downloads/shots/`。用 `PLAY_URL` 指定网址，`CHROME_BIN` 指定浏览器。结果只说明程序是否按稿演出。真机、Safari 和真人盲测须另行记录。引擎会探测 WebGAL 编辑器的本地同步连接，纯静态预览无需启动编辑器。
 
@@ -55,3 +55,9 @@
 | `close_*`、`lamps_*`、`corridor`、`hall`、`path_night`、`title`、`tower_foot`、`game/figure/*.webp` | 旧版占位图和剪影，新脚本不再调用 | 本项目 `scripts/art/make_placeholders.py` 绘制，字形来自引擎内思源宋体 |
 
 三份字库的版权和许可文本在 `game/template/assets/*-OFL.txt`。不分发原始整套 TTF。引擎与改写的模板沿用 MPL-2.0。此分支只供试玩，未公开部署。
+
+## 追加文字时检查字体
+
+日常游玩不需要 Python。检查使用 Python 3、FontTools 与 Brotli，执行 `python scripts/art/fonts.py` 即可校验已提交的三份子集。构建用的字库原件和 WebGAL 源码放在项目本地缓存，勿提交。
+
+重建时执行 `python scripts/art/fonts.py --rebuild --serif <NotoSerifCJKsc-Regular.otf> --title <MaShanZheng-Regular.ttf> --translations <WebGAL源码/packages/webgal/src/translations/zh-cn.ts>`。参数替换为实际文件路径，先按上文准备引擎以读取其中的资源圆体。亦支持 NotoSerifCJK-Regular.ttc 的第 3 个字面。脚本在临时目录裁切，汉字覆盖检查通过后才替换字库。题字只保留书名四字。

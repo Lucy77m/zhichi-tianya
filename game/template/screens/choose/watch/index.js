@@ -22,9 +22,9 @@ function Inspect({ finish }) {
 }
 
 const moments = {
-  ji: ['灯阁', '规矩有两条：先记灯簿，再敲钟。'],
+  ji: ['灯阁', '钟一响，满山的人都要出去找她。'],
   anhao: ['早课', '「昨夜，诸灯可安好？」'],
-  gaosu: ['回廊', '「我就问你，她的灯还亮不亮？」'],
+  gaosu: ['回廊', '「你先答我。她的灯，还亮着吗？」'],
 };
 
 function Decision({ label, options, select }) {

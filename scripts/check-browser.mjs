@@ -92,7 +92,7 @@ async function run(browser, route) {
         if (state.line && state.line !== lines[route][position - 1]) {
           assert.equal(state.line, lines[route][position], route + ' 第 ' + (position + 1) + ' 句');
           assert(state.end < 1338, '对白与底栏重叠：' + state.line + ' y=' + state.end);
-          if (/背后暗了|提着灯笼|站在风口|烫吗|裙摆上沾|大殿里|昨夜，诸灯|凑到我耳边|堵住我|他的靴子|缩回袖子|伸不直|哪盏是我的|鼓起腮帮子|火苗一下|还有谁看过|真的吹不灭/.test(state.line)) {
+          if (/背后暗了|提着灯笼|站在风口|烫吗|裙摆上沾|大殿里|昨夜，诸灯|凑到我耳边|那团布|蹭着一点|洇成了一团|堵住我|他的靴子|缩回袖子|伸不直|哪盏是我的|鼓起腮帮子|两寸远的火苗|还有谁看过|还怕风|真的吹不灭/.test(state.line)) {
             await shot('line-' + (position + 1));
           }
           position++;

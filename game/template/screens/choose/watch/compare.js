@@ -4,7 +4,7 @@ const { createElement: h, useState } = globalThis.__WEBGAL_UI_SDK__.react;
 const memories = [
   { label: '指尖', scene: 'hands', detail: '十根手指通红，指肚上已经起了泡。' },
   { label: '裙摆', scene: 'look_back', detail: '她走在前面。裙摆上沾着一圈红泥。' },
-  { label: '鬓边', scene: 'ginger', detail: '睫毛上落了几片雪，也不去擦。' },
+  { label: '鬓边', scene: 'ginger', detail: '走了这么远，她睫毛上的雪还在。' },
 ];
 
 function detail(scene, alt) {

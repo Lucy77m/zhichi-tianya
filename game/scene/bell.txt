@@ -1,3 +1,3 @@
 changeBg:cold.webp -enterDuration=500 -next;
-:钟绳挂在窗外。我推开窗，手已经搭上去了。;
+:钟绳就垂在窗外。我推开窗，握住了它。;
 return;
