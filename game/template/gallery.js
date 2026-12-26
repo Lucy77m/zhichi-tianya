@@ -1,7 +1,6 @@
-import { paintings } from './paintings.mjs';
+import { paintings, artUrl } from './paintings.mjs';
 
 const { createElement: h, useState, useEffect, useRef } = globalThis.__WEBGAL_UI_SDK__.react;
-const image = id => './game/background/' + id + '.webp';
 
 export function Gallery({ route, onClose }) {
   const pictures = paintings(route);
@@ -39,7 +38,7 @@ export function Gallery({ route, onClose }) {
           type: 'button', key: id, 'aria-label': name, 'data-art': id,
           ref: el => { if (last.current?.dataset.art === id && el) last.current = el; },
           onClick: e => { last.current = e.currentTarget; setIndex(i); },
-        }, h('img', { src: image(id), alt: '' }),
+        }, h('img', { src: artUrl(id), alt: '' }),
         h('span', { 'aria-hidden': true }, name)))));
   }
   const [id, name] = pictures[index];
@@ -50,7 +49,7 @@ export function Gallery({ route, onClose }) {
     h('button', {
       type: 'button', className: 'painting', 'aria-label': bare ? '显示画卷操作' : '隐藏画卷操作',
       onClick: () => hide(!bare),
-    }, h('img', { src: image(id), alt: name })),
+    }, h('img', { src: artUrl(id), alt: name })),
     !bare && h('div', { className: 'galleryBar' },
       h('span', { 'aria-live': 'polite' }, name, h('small', null, (index + 1) + ' / ' + pictures.length)),
       control('返回画卷', back)),

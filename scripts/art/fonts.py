@@ -16,7 +16,7 @@ def game_text():
         "game/config.txt", "game/scene/*.txt", "game/template/*.js", "game/template/*.mjs",
         "game/template/screens/*/watch/*.js",
         "game/template/screens/bottomControlPanel/default/index.js",
-        "game/reading.css", "game/userStyleSheet.css", "scripts/entry.mjs",
+        "game/reading.css", "game/userStyleSheet.css", "scripts/entry.mjs", "scripts/reader/*.js",
     ]
     return "".join(path.read_text(encoding="utf-8") for pattern in files for path in sorted(ROOT.glob(pattern)))
 

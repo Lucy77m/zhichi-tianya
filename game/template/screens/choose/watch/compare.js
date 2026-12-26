@@ -1,3 +1,5 @@
+import { artUrl } from '../../../paintings.mjs';
+
 const { createElement: h, useState } = globalThis.__WEBGAL_UI_SDK__.react;
 
 // 从早晨已经见过的画面自由切换。裁切只发生在取景框里，原图仍供演出使用。
@@ -9,7 +11,7 @@ const memories = [
 
 function detail(scene, alt) {
   return h('div', { className: 'detail' },
-    h('img', { alt, className: scene, src: './game/background/' + scene + '.webp' }));
+    h('img', { alt, className: scene, src: artUrl(scene) }));
 }
 
 export default function Compare({ finish }) {

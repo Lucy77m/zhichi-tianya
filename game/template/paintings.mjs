@@ -19,3 +19,6 @@ export function paintings([deng, da, meng]) {
       : [['lamp', '灶间的灯'], ['still', '一动不动'], ['smile', '回眸']]),
   ];
 }
+
+// 单文件试读版按名称提供内嵌图，WebGAL 使用项目里的相对路径。
+export const artUrl = id => globalThis.__ZCTY_ART__?.[id] ?? './game/background/' + id + '.webp';

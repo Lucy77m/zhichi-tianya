@@ -1,9 +1,12 @@
+import { artUrl } from './paintings.mjs';
 import { Gallery } from './gallery.js';
 
 // 只记已经读完的三个选择。读档和回溯的真实进度始终由 WebGAL 管理。
 const key = 'zcty2026:routes:v1';
+let sessionOnly = null;
 export const validRoute = code => typeof code === 'string' && /^[12][123][12]$/.test(code);
 export function readRoutes() {
+  if (sessionOnly) return sessionOnly;
   try {
     const history = JSON.parse(localStorage.getItem(key));
     return Array.isArray(history) ? [...new Set(history.filter(validRoute))] : [];
@@ -14,8 +17,9 @@ export function readRoutes() {
 export function remember(code) {
   if (!validRoute(code)) return;
   const routes = readRoutes().filter(old => old !== code);
-  try { localStorage.setItem(key, JSON.stringify([code, ...routes])); }
-  catch { /* 禁止存储时仍可当场回望。 */ }
+  const next = [code, ...routes];
+  try { localStorage.setItem(key, JSON.stringify(next)); sessionOnly = null; }
+  catch { sessionOnly = next; }
 }
 
 const { createElement: h, useState } = globalThis.__WEBGAL_UI_SDK__.react;
@@ -47,7 +51,7 @@ export function Journal({ routes, onClose, onReplay }) {
   const echoed = code.startsWith('23');
   const art = ledger ? 'candle' : 'lamp';
   return h('section', { className: 'journal', 'aria-label': '回望', 'data-route': code },
-    h('img', { src: './game/background/' + art + '.webp', alt: '' }),
+    h('img', { src: artUrl(art), alt: '' }),
     h('header', null,
       h('small', null, '序 章　·　' + (onReplay ? '完' : '回 望')),
       h('h2', null, ledger ? '灯簿' : '油灯'),

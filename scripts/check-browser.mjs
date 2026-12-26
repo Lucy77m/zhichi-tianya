@@ -7,20 +7,22 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { paintings } from '../game/template/paintings.mjs';
 
-const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const { chromium, firefox, devices } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2);
 const url = process.env.PLAY_URL || 'http://127.0.0.1:8420/';
 const script = fileURLToPath(new URL('./check-script.mjs', import.meta.url));
 const lines = JSON.parse(execFileSync(process.execPath, [script, '--json'], { encoding: 'utf8' }));
 const routes = args.includes('--all') ? Object.keys(lines) : args.filter(a => !a.startsWith('--'));
 if (!routes.length) routes.push('112', '231');
+const portable = url.endsWith('.html') && (url.startsWith('file:') || url.endsWith('/reader.html'));
+const gecko = args.includes('--firefox');
 const device = args.includes('--iphone') ? 'iPhone 13' : args.includes('--android') ? 'Pixel 5' : null;
 const touch = !!device;
 const shots = args.includes('--shots');
 const replay = args.includes('--replay');
 const save = args.includes('--save');
 const entryPoints = ['|我正往灯里添油', '|大殿里不生火。', '|散了课，孟铎'];
-const dir = '.downloads/shots/' + (device || 'desktop');
+const dir = '.downloads/shots/' + (portable ? 'reader-' : '') + (gecko ? 'firefox-' : '') + (device || 'desktop');
 if (shots) mkdirSync(dir, { recursive: true });
 
 function readScreen() {
@@ -44,6 +46,12 @@ async function run(browser, route) {
   if (args.includes('--portrait')) [viewport.width, viewport.height] = [viewport.height, viewport.width];
   const context = await browser.newContext({ ...settings, locale: 'zh-CN', viewport, deviceScaleFactor: 1 });
   const errors = [];
+  if (url.startsWith('file:')) {
+    // 本地试玩不得请求其他文件、脚本或任何联网资源。
+    context.on('request', r => {
+      if (r.url() !== new URL(url).href && !/^(blob|data):/.test(r.url())) errors.push('额外请求 ' + r.url().slice(0, 200));
+    });
+  }
   context.setDefaultTimeout(20000);
   context.on('page', current => {
     current.on('pageerror', e => errors.push(e.message));
@@ -146,7 +154,7 @@ async function run(browser, route) {
         if (touch) await page.touchscreen.tap(x, y);
         else await page.mouse.click(x, y);
       }
-      await page.waitForTimeout(65);
+      await page.waitForTimeout(portable ? 15 : 65);
     }
   };
   const openArt = async () => {
@@ -209,11 +217,76 @@ async function run(browser, route) {
   }
 }
 
-const browser = await chromium.launch({
+// 额外核对文件版。用同一份临时进度交替执行回看、改选、重新开始。
+async function controls(browser) {
+  assert(portable, '--controls 只用于单文件版');
+  const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce' });
+  const action = id => page.locator('[data-action="' + id + '"]');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const text = () => page.locator('.TextBox_text').textContent();
+  try {
+    await page.goto(url);
+    await button('开始守灯').click();
+    const first = await text();
+    await action('toggle-textbox').click();
+    await page.locator('.TextBox_text').waitFor({ state: 'hidden' });
+    await button('显示对白').click();
+    assert.equal(await text(), first);
+    await page.keyboard.press('ArrowRight');
+    await action('backlog').click();
+    const entries = page.locator('.rewind > div > button');
+    assert.equal(await entries.count(), 2);
+    await entries.first().click();
+    assert.equal(await text(), first);
+    await action('fast').click();
+    await page.locator('.TextBox_text').filter({ hasText: '先看窗' }).waitFor();
+    assert(await action('fast').isDisabled(), '跳过了未读的句子');
+    await action('options').click();
+    await button('圆体').click();
+    await button('播放').click();
+    await button('全部').click();
+    await page.getByLabel('自动播放速度').press('End');
+    await page.keyboard.press('Escape');
+    assert.match(await page.locator('.TextBox_Container').evaluate(el => getComputedStyle(el).fontFamily), /圆体/);
+    await action('auto').click();
+    await button('查看窗闩').click();
+    await button('查看灯盏').click();
+    assert.equal(await action('auto').getAttribute('aria-pressed'), 'false');
+    await action('fast').click();
+    await page.locator('.decision').waitFor();
+    await action('save').click();
+    const slot = page.locator('.slot[data-slot="1"]');
+    await slot.click();
+    await slot.click();
+    await button('覆盖').click();
+    await button('返回').click();
+    await page.locator('.decisionLine').nth(1).click();
+    const result = await text();
+    await page.reload();
+    await button('继续守灯').click();
+    assert.equal(await text(), result);
+    await action('load').click();
+    await slot.click();
+    await page.locator('.decisionLine').first().click();
+    assert.match(await text(), /寅时三刻/);
+    await action('backlog').click();
+    assert.doesNotMatch(await page.locator('.rewind').textContent(), /灶间/);
+    await page.keyboard.press('Escape');
+    await action('title').click();
+    await button('重来').click();
+    assert.equal(await text(), first);
+    console.log('隐藏、回想、自动、快进、选项页存读档、继续与重来通过。');
+  } finally {
+    await page.close();
+  }
+}
+
+const browser = gecko ? await firefox.launch() : await chromium.launch({
   executablePath: process.env.CHROME_BIN || undefined,
   args: ['--enable-unsafe-swiftshader'],
 });
 try {
+  if (args.includes('--controls')) await controls(browser);
   for (const route of routes) await run(browser, route);
 } finally {
   await browser.close();

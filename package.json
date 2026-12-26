@@ -1,0 +1,16 @@
+{
+  "name": "zhichi-tianya",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node scripts/preview.mjs",
+    "test": "node scripts/check-script.mjs",
+    "build": "node scripts/build-reader.mjs",
+    "test:browser": "node scripts/check-browser.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "preact": "10.29.8"
+  }
+}

@@ -2,12 +2,12 @@ const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useState, useRef, useEffect } = sdk.react;
 export const parts = [];
 
-const tabs = ['阅读', '播放', '存档管理'];
 function option(label, control, key = label) {
   return h('div', { className: 'setting', key }, h('span', null, label), control);
 }
 
 export default function Preferences(props) {
+  const tabs = props.portable ? ['阅读', '播放'] : ['阅读', '播放', '存档管理'];
   const { rootProps } = sdk.useScreenParts('options', parts, '');
   const { visible, optionData: values, fontOptions, onChangeOption: change, playSe } = props;
   const [tab, show] = useState(0);
@@ -30,7 +30,7 @@ export default function Preferences(props) {
     h('input', {
       type: 'range', min: 0, max: 100, step: 1, disabled: !ready, 'aria-label': label, value: values[key],
       style: { '--filled': values[key] + '%' },
-      onChange: e => change(key, Number(e.target.value)),
+      [props.portable ? 'onInput' : 'onChange']: e => change(key, Number(e.target.value)),
     }), h('output', null, values[key])));
   // 正文宋体和引擎内置的宋体在本版复用同一份字库。
   const fonts = fontOptions.flatMap((font, i) => {
@@ -56,8 +56,8 @@ export default function Preferences(props) {
     content = grouped(
       slider('autoSpeed', '自动播放速度'),
       option('快进范围', pick('skipAll', [[false, '已读'], [true, '全部']])),
-      slider('volumeMain', '总音量'),
-      slider('uiSeVolume', '按键音量'),
+      !props.portable && slider('volumeMain', '总音量'),
+      !props.portable && slider('uiSeVolume', '按键音量'),
       props.isFullscreenSupported && option('全屏',
         actions(button(props.isFullscreen ? '退出全屏' : '进入全屏', () => props.onToggleFullscreen(!props.isFullscreen)))),
       option('设置', actions(button('还原默认设置', props.onResetOptions))));

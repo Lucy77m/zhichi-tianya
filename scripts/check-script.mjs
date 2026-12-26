@@ -1,5 +1,6 @@
 // 对稿：把 12 种走法各走一遍，逐句核对游戏脚本和 docs/opening-draft.md 是否一致。
 // 用法：node scripts/check-script.mjs          只报结果
+//       node scripts/check-script.mjs --frames 为无 WebGL 的单文件试读版导出已经核对的画面和选择
 //       node scripts/check-script.mjs --json   另外输出每种走法应出现的句子（给浏览器试玩核对用）
 import { paintings } from '../game/template/paintings.mjs';
 import { existsSync, readFileSync } from 'node:fs';
@@ -106,7 +107,9 @@ function parse(scene) {
   return out;
 }
 
-function play(picks, replay) {
+function play(picks, replay, frames) {
+  let image = '';
+  const show = frame => frames?.push({ image, scene: stack[0]?.scene || scene, ...frame });
   const stack = [];
   let decision = 0;
   let rewound = false;
@@ -135,7 +138,8 @@ function play(picks, replay) {
       if (vars[m[1]] !== Number(m[2])) continue;
     }
     if (head === 'changeBg' && body !== 'none') {
-      shown.add(body.replace(/\.webp$/, ''));
+      image = body.replace(/\.webp$/, '');
+      shown.add(image);
     }
     if (head === 'setVar') {
       const [k, v] = body.split('=');
@@ -150,8 +154,10 @@ function play(picks, replay) {
       const options = body.replace(/\{(\w+)\}/g, (_, k) => vars[k]).split('|').map(o => o.split(':'));
       let option;
       if (['checked', 'compared'].includes(options[0][1])) {
+        show({ type: options[0][1] });
         option = options[0];
       } else if (options[0][1] === 'finish') {
+        show({ type: 'finish' });
         const route = rewound ? replay.route : picks;
         if (queue.length || options[0][0] !== '返回标题·' + route.join('')) {
           throw new Error('回望记录与实际选择不一致：' + options[0][0]);
@@ -170,6 +176,7 @@ function play(picks, replay) {
         if (options.map(([text]) => text).join('|') !== decisions[decision]?.join('|')) {
           problems.add(scene + '：第 ' + (decision + 1) + ' 个选择和稿中选项不符');
         }
+        show({ type: 'decision', index: decision, options });
         decision++;
         option = options[queue.shift() - 1];
       }
@@ -181,18 +188,25 @@ function play(picks, replay) {
       if (stack.length || queue.length || (replay && !rewound)) throw new Error('提前结束');
       return said;
     }
-    else if (!COMMANDS.includes(head) && body) said.push(`${head}|${body}`);
+    else if (head === 'intro') show({ type: 'title', body });
+    else if (!COMMANDS.includes(head) && body) {
+      show({ type: 'line', name: head, body });
+      said.push(`${head}|${body}`);
+    }
   }
   throw new Error(`${scene}：走到头了也没有 end`);
 }
 
+const asFrames = process.argv.includes('--frames');
+const asJSON = process.argv.includes('--json');
 const report = {};
 let bad = 0;
 for (const a of [1, 2]) for (const b of [1, 2, 3]) for (const c of [1, 2]) {
   const name = `${a}${b}${c}`;
   const want = expected([a, b, c]);
-  const got = play([a, b, c]);
-  report[name] = want;
+  const frames = asFrames ? [] : undefined;
+  const got = play([a, b, c], null, frames);
+  report[name] = frames ?? want;
   for (const index of [0, 1, 2]) {
     const route = [a, b, c];
     route[index] = route[index] % [2, 3, 2][index] + 1;
@@ -208,8 +222,8 @@ for (const a of [1, 2]) for (const b of [1, 2, 3]) for (const c of [1, 2]) {
   if (i >= 0) {
     bad++;
     console.error(`走法 ${name} 第 ${i + 1} 句不一致\n  定稿：${want[i]}\n  脚本：${got[i]}`);
-  } else if (!process.argv.includes('--json')) console.log(`走法 ${name}：${want.length} 句，和定稿一致`);
+  } else if (!asJSON && !asFrames) console.log(`走法 ${name}：${want.length} 句，和定稿一致`);
 }
 for (const p of problems) console.error(p);
-if (process.argv.includes('--json')) console.log(JSON.stringify(report));
+if (asJSON || asFrames) console.log(JSON.stringify(report));
 process.exitCode = bad || problems.size ? 1 : 0;
