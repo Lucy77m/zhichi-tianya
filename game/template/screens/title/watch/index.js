@@ -1,4 +1,5 @@
 import { Journal, readRoutes } from '../../../journal.js';
+import { stopAmbience } from '../../../cues.js';
 
 const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useState, useEffect } = sdk.react;
@@ -9,7 +10,8 @@ function Cover({ onStart, onContinue, canContinue, enableContinue, onOpenLoad, o
   const [routes] = useState(readRoutes);
   const resume = enableContinue && canContinue;
   useEffect(() => {
-    // 本篇没有声音或片头，直接显示菜单。第一次真实操作再通知引擎进入。
+    stopAmbience();
+    // 直接显示菜单。第一次真实操作再通知引擎进入。
     const intro = document.querySelector('.html-body__title-enter');
     if (intro) intro.hidden = true;
     document.getElementById('lantern-load')?.remove();
@@ -33,7 +35,7 @@ function Cover({ onStart, onContinue, canContinue, enableContinue, onOpenLoad, o
     reading ? h(Journal, { routes, onClose: () => setReading(false) }) :
       h('main', { className: 'front' },
         h('h1', { 'aria-label': '咫尺天涯' },
-          h('span', null, '咫尺'), h('span', null, '天涯'), h('small', null, '序')),
+          h('span', null, '咫尺'), h('span', null, '天涯'), h('small', null, '灯')),
         h('nav', { 'aria-label': '主菜单' },
           resume ? action('继续守灯', onContinue, true) : action('开始守灯', onStart, true),
           h('div', { className: 'other' },

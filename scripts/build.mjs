@@ -34,8 +34,8 @@ async function generate(output) {
   for (const part of ['animation', 'config.txt', 'icon.svg', 'reading.css', 'scene', 'template', 'userStyleSheet.css']) {
     await copyTo(output, 'game/' + part);
   }
-  // 两条互补的路线覆盖现有全部画面。再从脚本中补齐将来新增的镜头。
-  const art = new Set([...paintings('111'), ...paintings('232')].map(([id]) => id + '.webp'));
+  // 三条互补路线覆盖全部画面，再从脚本中自动补齐所有引用。
+  const art = new Set([...paintings('111110'), ...paintings('232222'), ...paintings('111121')].map(([id]) => id + '.webp'));
   for (const name of await readdir(join(game, 'scene'))) {
     if (!name.endsWith('.txt')) continue;
     const scene = await readFile(join(game, 'scene', name), 'utf8');
@@ -87,9 +87,9 @@ pause`);
 <html lang="zh-CN"><meta charset="utf-8"><title>咫尺天涯</title>
 <meta http-equiv="refresh" content="0;url=dist/reader.html">
 <a href="dist/reader.html">开始守灯</a></html>`);
-  files['试玩说明.txt'] = text(`咫尺天涯　·　守灯序章
+  files['试玩说明.txt'] = text(`咫尺天涯　·　完整版
 
-先完整解压。约五分钟可以走完一趟。
+先完整解压。约十五至二十分钟可以走完一趟，共三个结局（熄灯 / 借火 / 再点）。
 
 电脑免安装
 双击「直接阅读.html」，或用浏览器打开 dist 里的 reader.html。
@@ -106,7 +106,7 @@ pause`);
 
 游玩
 轻触画面读下一句。遇到查验和对照，可以动手看，也可以略过。
-选择和存档由你决定。回想可以回到先前一句，读完后还可以从三处重新选择。
+选择和存档由你决定。设置「播放」页可开关环境音效；读完后可在结局灯谱里查看提示，并从五处关键节点直接重走。
 单文件版和 WebGAL 版的进度各自保存在当前浏览器，换设备不会自动同步。
 文件预览器可能无法运行脚本，请用浏览器打开。文件改名、移动或隐私模式可能影响进度。
 网页入口没有 3D 加速时会转到单文件版。浏览器工具与许可见 dist/licenses。
@@ -114,7 +114,7 @@ pause`);
   const archive = zipSync(files, { level: 6 });
   const release = join(root, 'release');
   await mkdir(release, { recursive: true });
-  const filename = '咫尺天涯-守灯试玩.zip';
+  const filename = '咫尺天涯-完整版.zip';
   await writeFile(join(release, filename), archive);
   console.log('离线包 release/' + filename + '　' + (archive.length / 1048576).toFixed(1) + ' MiB');
 }

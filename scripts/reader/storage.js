@@ -4,7 +4,7 @@ import { validRoute } from '../../game/template/journal.js';
 const story = JSON.parse(document.getElementById('reader-story').textContent);
 export const pages = Object.fromEntries(Object.entries(story.paths)
   .map(([route, indices]) => [route, indices.map(i => story.frames[i])]));
-export const initial = { route: '111', index: 0 };
+export const initial = { route: Object.keys(story.paths)[0], index: 0 };
 export const defaults = {
   textSpeed: 50, autoSpeed: 50, textboxOpacity: 75, textSize: 1, textboxFont: 0, skipAll: false,
 };

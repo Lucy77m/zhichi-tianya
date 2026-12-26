@@ -6,6 +6,9 @@
 setVar:deng=0;
 setVar:da=0;
 setVar:meng=0;
+setVar:xin=0;
+setVar:jiao=0;
+setVar:jie=0;
 changeFigure:none -id=xz -next;
 changeFigure:none -id=sz -next;
 changeFigure:none -id=md -next;

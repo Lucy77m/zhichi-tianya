@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import Title from '../../game/template/screens/title/watch/index.js';
 import Choose from '../../game/template/screens/choose/watch/index.js';
 import { artUrl } from '../../game/template/paintings.mjs';
+import { lineMood, triggerCue, stopAmbience } from '../../game/template/cues.js';
 import { pages, initial, frameId, getData, store } from './storage.js';
 import { Panels, playSe, fonts, fullScreen } from './panels.js';
 
@@ -42,8 +43,9 @@ function Picture({ image }) {
 }
 
 function Caption({ frame, options, delay }) {
-  const detail = /裙摆|踩的泥|他的靴子|靴帮/.test(frame.body);
-  return h('div', { className: 'TextBox_Container', 'data-detail': String(detail),
+  const { detail, shake } = lineMood(frame.body);
+  useEffect(() => { triggerCue(frame.body); }, [frame.body]);
+  return h('div', { className: 'TextBox_Container', 'data-detail': String(detail), 'data-shake': String(shake),
     style: { fontFamily: fonts[options.textboxFont].family, '--reading-size': [39.68, 52.48, 58.88][options.textSize] + 'px' } },
   h('div', { className: 'TextBox_Background', style: { opacity: options.textboxOpacity / 100 } }),
   h('div', { className: 'TextBox_main', 'aria-live': 'polite', 'aria-atomic': 'true' },
@@ -53,7 +55,7 @@ function Caption({ frame, options, delay }) {
         style: { animationDelay: i * delay + 'ms', animationDuration: '160ms' } }, c)) : frame.body)));
 }
 
-const entries = ['start.txt', 's3_zaoke.txt', 's4_huilang.txt'];
+const entries = ['start.txt', 's3_zaoke.txt', 's4_huilang.txt', 's6_duizhi.txt', 's7_fengxue.txt'];
 function Interaction({ frame, point, go }) {
   const { route, index } = point;
   // 和 WebGAL 一样，给共享界面传「目标:序号」和按钮文案。
@@ -63,13 +65,17 @@ function Interaction({ frame, point, go }) {
   const select = id => {
     const pick = Number(id.split(':').at(-1));
     if (frame.type === 'finish') {
+      stopAmbience();
       if (pick === 0) return go(null);
       return go({ route, index: pages[route].findIndex(f => f.scene === entries[pick - 1]) });
     }
     // 未选的位只是寻址占位，所有可选路径在本步之前的内容均由构建脚本核对过。
-    const updated = [...route];
-    if (frame.type === 'decision') updated[frame.index] = String(pick + 1);
-    go({ route: updated.join(''), index: index + 1 });
+    let nextRoute = route;
+    if (frame.type === 'decision') {
+      const prefix = route.slice(0, frame.index) + String(pick + 1);
+      nextRoute = Object.keys(pages).find(r => r.startsWith(prefix)) || route;
+    }
+    go({ route: nextRoute, index: index + 1 });
   };
   return h('div', { id: 'chooseContainer' }, h(Choose, {
     visible: true, playSe, onSelect: select,
@@ -90,7 +96,8 @@ function Story({ point, go, options, read, open, paused }) {
   const [hidden, hide] = useState(false);
   const [settled, finish] = useState(null);
   const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (100 - options.textSpeed) * .62;
-  const delay = !line || settled === point || mode === 'fast' ? 0 : speed;
+  const slow = line && lineMood(frame.body).slow;
+  const delay = !line || settled === point || mode === 'fast' ? 0 : (slow ? Math.round(speed * 1.8) : speed);
   const canSkip = options.skipAll || read.includes(frameId(point));
   const next = () => go({ ...point, index: point.index + 1 });
   const advance = () => {

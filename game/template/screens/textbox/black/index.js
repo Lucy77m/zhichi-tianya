@@ -1,9 +1,11 @@
+import { lineMood, triggerCue } from '../../../cues.js';
+
 const __WEBGAL_SDK__ = globalThis.__WEBGAL_UI_SDK__;
 if (!__WEBGAL_SDK__) {
   throw new Error("WebGAL UI SDK is not initialized.");
 }
 const { jsx: _jsx, Fragment: _Fragment, jsxs: _jsxs } = __WEBGAL_SDK__.jsxRuntime;
-const { useMemo } = __WEBGAL_SDK__.react;
+const { useMemo, useEffect } = __WEBGAL_SDK__.react;
 const installGlobalUiSdk = () => __WEBGAL_SDK__;
 function getUiSdk() {
     return (typeof window !== 'undefined' ? window.__WEBGAL_UI_SDK__ : undefined) ?? installGlobalUiSdk();
@@ -214,21 +216,25 @@ export function TextBoxBlack(props) {
     const { lines: textLines, prefixNodeCount } = useMemo(() => joinRichTextSegments(sdk, props.dialogSegments, props.lineLimit), [sdk, props.dialogSegments, props.lineLimit]);
     const nameLines = useMemo(() => (props.isHasName ? sdk.parseRichTextLines(props.showName, { lineLimit: props.lineLimit }) : []), [sdk, props.isHasName, props.showName, props.lineLimit]);
     const hasContent = props.dialogSegments.some((s) => s !== '') || props.showName !== '';
+    const rawText = props.dialogSegments.join('');
+    useEffect(() => {
+        if (props.visible && !props.isPreview && rawText) triggerCue(rawText);
+    }, [props.visible, props.isPreview, props.currentDialogKey, rawText]);
     if (!props.visible || (!hasContent && !props.isPreview))
         return null;
-    // 裙摆与靴子都在画面下缘，提到它们时把旁白移到上方。
-    const detail = /裙摆|踩的泥|他的靴子|靴帮/.test(props.dialogSegments.join(''));
+    // 裙摆与靴子都在画面下缘，提到它们时把旁白移到上方；冲击句微震、关键句放慢吐字。
+    const { detail, shake, slow } = lineMood(rawText);
     const fontPx = `${(props.fontSizePercent / 100) * 25.6}px`;
     const miniAvatarOffClass = props.miniAvatarUrl === '' ? ' TextBox_main_miniavatarOff' : '';
     const nameNode = sdk.renderRichTextLines(nameLines, {
         isSettled: true,
         dialogKey: `${props.currentDialogKey}-name`,
     });
-    return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "TextBox_Container", "data-detail": detail, style: { fontFamily: props.fontFamily }, children: [_jsx("div", { className: `TextBox_Background${miniAvatarOffClass}`, style: { opacity: props.textboxOpacity / 100 } }), _jsxs("div", { className: `TextBox_main${miniAvatarOffClass}`, children: [_jsx("div", { className: "TextBox_miniAvatarContainer", children: props.miniAvatarUrl !== '' && (_jsx("img", { className: "TextBox_miniAvatarImg", alt: "miniAvatar", src: props.miniAvatarUrl })) }), props.isHasName && (_jsxs(_Fragment, { children: [_jsx("div", { className: "TextBox_ShowName_Background", style: { opacity: props.textboxOpacity / 100 }, children: _jsx("span", { style: { opacity: 0 }, children: nameNode }) }), _jsx("div", { className: "TextBox_showName", children: nameNode })] })), _jsx("div", { className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`, style: {
+    return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "TextBox_Container", "data-detail": detail, "data-shake": shake, "data-slow": slow, style: { fontFamily: props.fontFamily }, children: [_jsx("div", { className: `TextBox_Background${miniAvatarOffClass}`, style: { opacity: props.textboxOpacity / 100 } }), _jsxs("div", { className: `TextBox_main${miniAvatarOffClass}`, children: [_jsx("div", { className: "TextBox_miniAvatarContainer", children: props.miniAvatarUrl !== '' && (_jsx("img", { className: "TextBox_miniAvatarImg", alt: "miniAvatar", src: props.miniAvatarUrl })) }), props.isHasName && (_jsxs(_Fragment, { children: [_jsx("div", { className: "TextBox_ShowName_Background", style: { opacity: props.textboxOpacity / 100 }, children: _jsx("span", { style: { opacity: 0 }, children: nameNode }) }), _jsx("div", { className: "TextBox_showName", children: nameNode })] })), _jsx("div", { className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`, style: {
                                 "--reading-size": fontPx,
                             }, children: sdk.renderRichTextLines(textLines, {
                                 isSettled: !props.isPreview && props.settledSignal > 0,
-                                charDelayMs: props.textDelayMs,
+                                charDelayMs: slow ? Math.round((props.textDelayMs || 35) * 1.8) : props.textDelayMs,
                                 charDurationMs: props.textDurationMs,
                                 revealEndMs: props.textRevealEndMs,
                                 prefixNodeCount,

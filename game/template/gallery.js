@@ -14,7 +14,14 @@ export function Gallery({ route, onClose }) {
     setIndex(null);
   };
   useEffect(() => {
-    if (index === null) last.current?.focus();
+    if (index === null) {
+      last.current?.focus();
+    } else {
+      for (const delta of [-1, 1]) {
+        const next = new Image();
+        next.src = artUrl(pictures[(index + pictures.length + delta) % pictures.length][0]);
+      }
+    }
     const key = event => {
       if (event.key === 'Escape') back();
       else if (index !== null && event.key === 'ArrowLeft') turn(-1);
@@ -38,7 +45,7 @@ export function Gallery({ route, onClose }) {
           type: 'button', key: id, 'aria-label': name, 'data-art': id,
           ref: el => { if (last.current?.dataset.art === id && el) last.current = el; },
           onClick: e => { last.current = e.currentTarget; setIndex(i); },
-        }, h('img', { src: artUrl(id), alt: '' }),
+        }, h('img', { src: artUrl(id), alt: '', decoding: 'async' }),
         h('span', { 'aria-hidden': true }, name)))));
   }
   const [id, name] = pictures[index];

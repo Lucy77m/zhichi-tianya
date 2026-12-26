@@ -4,9 +4,9 @@ const { createElement: h, useState } = globalThis.__WEBGAL_UI_SDK__.react;
 
 // 从早晨已经见过的画面自由切换。裁切只发生在取景框里，原图仍供演出使用。
 const memories = [
-  { label: '指尖', scene: 'hands', detail: '十根手指通红，指肚上已经起了泡。' },
-  { label: '裙摆', scene: 'look_back', detail: '她走在前面。裙摆上沾着一圈红泥。' },
-  { label: '鬓边', scene: 'ginger', detail: '走了这么远，她睫毛上的雪还在。' },
+  { label: '指尖', scene: 'hands', detail: '不对——手指是今早端姜汤烫的，不是泥。' },
+  { label: '裙摆', scene: 'look_back', detail: '对上了——她裙摆沾的那圈红泥，和靴帮一模一样。' },
+  { label: '鬓边', scene: 'ginger', detail: '雪满山都是，唯独这锈红泥色不对劲。' },
 ];
 
 function detail(scene, alt) {

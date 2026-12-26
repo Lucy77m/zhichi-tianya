@@ -17,7 +17,7 @@ function Inspect({ finish }) {
     }, h('span', null, step)),
     h('div', { className: 'instruction', 'aria-live': 'polite' },
       h('small', null, '魂 灯 阁'),
-      checkedWindow ? '窗关着。再看灯油。' : '先看窗，再看油。'),
+      checkedWindow ? '插销严丝合缝，雪沫都没透进来。再看灯盏。' : '先看窗，再看油。'),
     h('button', { className: 'skip', type: 'button', onClick: finish }, '略过查验'));
 }
 
@@ -25,6 +25,9 @@ const moments = {
   ji: ['灯阁', '钟一响，满山的人都要出去找她。'],
   anhao: ['早课', '「昨夜，诸灯可安好？」'],
   gaosu: ['回廊', '「你先答我。她的灯，还亮着吗？」'],
+  xin_yes: ['灯阁 · 摊牌', '「小安，把灯给我。今晚之前，我就走。」'],
+  jiao_give: ['山门 · 风雪', '「三百盏灯，换一盏已经灭了的灯。」'],
+  jie_relight: ['红泥坡 · 终局', '盏底那洼余油，还留着你的半缕活火。'],
 };
 
 function Decision({ label, options, select }) {

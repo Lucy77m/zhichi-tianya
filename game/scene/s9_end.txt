@@ -1,0 +1,6 @@
+; 终局回望 · 结局灯谱
+changeBg:none -next;
+; 六位数字记录六处节点（最后一位 0=熄灯，2=借火，1=再点）。重走时，前面的选择由 WebGAL 保留。
+choose:返回标题·{deng}{da}{meng}{xin}{jiao}{jie}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回摊牌:s6_duizhi.txt|重回风雪:s7_fengxue.txt;
+label:finish;
+end;

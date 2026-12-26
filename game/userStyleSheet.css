@@ -160,3 +160,39 @@
 }
 .gallery .prev { left: 14px; }
 .gallery .next { right: 14px; }
+
+/* 完整版结局灯谱：五处重走紧凑排布 + 三盏结局灯状态 */
+.journalFull header small { margin-top: 640px; }
+.journalFull header p { padding: 0 76px; font-size: 46px; }
+.journalFull .lanternRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  margin-top: 46px;
+  font-size: 42px;
+  letter-spacing: .1em;
+}
+.journalFull .lanternRow .lit { color: #ffd996; text-shadow: 0 0 18px #e9a34a; }
+.journalFull .lanternRow .dim { color: #8c95a3; }
+.journalFull .lanternRow em { font-style: normal; color: #c7b18e; font-size: 38px; margin-left: 8px; }
+.journalFull .thread { top: 88px; }
+.journalFull article { padding: 28px 0 32px; }
+.journalFull h3 { font-size: 52px; margin: 0 0 6px; }
+.journalFull h3 span { font-size: 42px; margin-right: 32px; padding-right: 28px; }
+.journalFull article p { font-size: 40px; max-width: 960px; }
+.journalFull article button { top: 24px; right: -28px; font-size: 44px; padding: 20px 36px; }
+.journalFull .echo { font-size: 40px; margin-top: 18px; color: #f4d7a6; line-height: 1.45; }
+
+/* 冲击句微震效果，尊重系统减少动态设置 */
+@media (prefers-reduced-motion: no-preference) {
+  .TextBox_Container[data-shake="true"] {
+    animation: subtleShake 0.34s ease-out !important;
+  }
+  @keyframes subtleShake {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    20% { transform: translate3d(-10px, 5px, 0); }
+    45% { transform: translate3d(9px, -4px, 0); }
+    70% { transform: translate3d(-6px, 2px, 0); }
+  }
+}

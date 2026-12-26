@@ -32,7 +32,7 @@ function storyData() {
       else assert.deepEqual(prefix.get(branch), ids, route + ' 在选择前使用了未决定的分支');
     }
   }
-  assert.equal(Object.keys(paths).length, 12);
+  assert.equal(Object.keys(paths).length, 54);
   return { version, frames, paths };
 }
 
@@ -78,7 +78,7 @@ export async function buildReader() {
     'game/template/assets/ReadingFonts-OFL.txt', 'game/template/assets/MaShanZheng-OFL.txt',
     ...screens.slice(0, 5).map(name => 'game/template/screens/' + name + '/index.js'),
     'game/template/screens/choose/watch/compare.js', 'game/template/slots.js', 'game/template/paintings.mjs',
-    'game/template/gallery.js', 'game/template/journal.js'];
+    'game/template/cues.js', 'game/template/gallery.js', 'game/template/journal.js'];
   const notice = (await Promise.all(source.map(async path => path + '\n' + await read(path)))).join('\n\n');
   return `<!doctype html>
 <html lang="zh-CN">
@@ -87,7 +87,7 @@ export async function buildReader() {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1119">
 <link rel="icon" href="data:image/svg+xml;base64,${await readFile(resolve(root, 'game/icon.svg'), 'base64')}">
-<title>咫尺天涯 · 序</title>
+<title>咫尺天涯</title>
 <style>${await styleSheet(art)}</style>
 </head>
 <body>

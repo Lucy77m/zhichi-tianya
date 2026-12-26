@@ -66,8 +66,4 @@ changeFigure:none -id=xz -next;
 
 label:wan;
 changeFigure:none -id=xz -next;
-changeBg:none -next;
-; 三位数字只传给回望页。重走时，前面的选择由 WebGAL 保留。
-choose:返回标题·{deng}{da}{meng}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回廊下:s4_huilang.txt;
-label:finish;
-end;
+changeScene:s6_duizhi.txt;

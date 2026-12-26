@@ -71,7 +71,9 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 | `ginger`、`hands`、`look_back` | 姜汤、烫伤、上山 | 本作生成图 |
 | `assembly`、`master`、`whisper`、`worried` | 早课、问灯、耳语和反应 | 本作生成图 |
 | `rival`、`boots`、`right_hand` | 孟铎、红泥和旧伤 | 本作生成图 |
-| `visitor`、`lamp`、`still`、`smile`、`candle`、`question` | 登阁、两段收尾 | 本作生成图 |
+| `visitor`、`lamp`、`still`、`smile`、`candle`、`question` | 登阁、两段悬念 | 本作生成图（OpenAI ImageGen） |
+| `frost_wrist`、`lamp_handover`、`master_confront`、`left_sword`、`red_mud_slope`、`fading_spirit`、`two_drops`、`empty_shelf` | 后半段摊牌、师尊威压、孟铎左手拔剑、红泥坡与三结局 | 本作生成图（Gemini Nano Banana，参照前序 22 张图风格生成，1672×941 WebP） |
+| `game/template/cues.js` | 轻量程序化环境风雪/灯阁音效、关键拟音与抽声 | 本项目自研 Web Audio API 合成代码，无外部音频素材 |
 | `scripts/reader/`、单文件版 | 共享界面所用 Preact 10.29.8 | [Preact](https://github.com/preactjs/preact)，MIT，见 `licenses/Preact-MIT.txt` |
 | `game/icon.svg` | 网页图标和加载标记 | 本项目自绘矢量图形 |
 | `black.svg` | 片名底色 | 本项目自制纯色 |

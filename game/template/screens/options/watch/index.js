@@ -1,3 +1,5 @@
+import { isSoundEnabled, setSoundEnabled } from '../../../cues.js';
+
 const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useState, useRef, useEffect } = sdk.react;
 export const parts = [];
@@ -11,6 +13,8 @@ export default function Preferences(props) {
   const { rootProps } = sdk.useScreenParts('options', parts, '');
   const { visible, optionData: values, fontOptions, onChangeOption: change, playSe } = props;
   const [tab, show] = useState(0);
+  const [ambient, setAmbient] = useState(isSoundEnabled);
+  const toggleAmbient = on => { setAmbient(on); setSoundEnabled(on); };
   const file = useRef(null);
   // 4.7.1 打开设置后延迟 100 ms 从本地读回进度，避免第一次按键被旧数据覆盖。
   const [ready, setReady] = useState(false);
@@ -56,6 +60,10 @@ export default function Preferences(props) {
     content = grouped(
       slider('autoSpeed', '自动播放速度'),
       option('快进范围', pick('skipAll', [[false, '已读'], [true, '全部']])),
+      option('环境音效', actions(
+        button('开启', () => toggleAmbient(true), { 'aria-pressed': ambient }),
+        button('静音', () => toggleAmbient(false), { 'aria-pressed': !ambient }),
+      )),
       !props.portable && slider('volumeMain', '总音量'),
       !props.portable && slider('uiSeVolume', '按键音量'),
       props.isFullscreenSupported && option('全屏',
@@ -76,7 +84,7 @@ export default function Preferences(props) {
       h('div', { className: 'savedData', key: 'notes' },
         h('p', null, '进度保存在当前浏览器。更换设备前请先导出存档。'),
         h('p', null, '回望和画卷只保留在本机，不随存档导出。'),
-        h('small', null, '咫尺天涯　·　序章　　 WebGAL ', props.version)));
+        h('small', null, '咫尺天涯　·　完整版　　 WebGAL ', props.version)));
   }
   return h('div', rootProps, h('section', { className: 'preferences watchPane' },
     h('header', null, h('h2', null, '设置'),
