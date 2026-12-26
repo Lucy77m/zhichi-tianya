@@ -1,0 +1,94 @@
+.settingsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 134px;
+  row-gap: 26px;
+}
+.setting {
+  border-top: 2px solid #a98d6788;
+  padding: 20px 0;
+  min-height: 225px;
+}
+.setting > span { display: block; margin-bottom: 15px; color: #efcf97; font-size: 54px; }
+.setting label, .choices { display: flex; align-items: center; gap: 30px; min-height: 133px; }
+.choices button {
+  min-height: 122px;
+  min-width: 192px;
+  background: #e3d9c90d;
+  padding: 0 44px;
+  border-bottom: 3px solid transparent;
+}
+.choices button:hover { color: #efcf97; background: #e4c38b1c; }
+.choices button[aria-pressed="true"] {
+  color: #ffdaa0;
+  background: #c89b5c26;
+  border-color: #d7b47d;
+}
+.setting input {
+  cursor: pointer;
+  accent-color: #d7ac67;
+  width: 82%;
+  margin: 0;
+  height: 120px;
+}
+.setting input:focus-visible { outline: 3px solid #f2cc90; }
+.setting label output { color: #fff0d8; min-width: 112px; text-align: right; }
+.readingTest {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 372px;
+  background: #101827 url("../../../../background/snow_steps.webp") center 47% / cover;
+  border-block: 2px solid #ab8b5b88;
+}
+.readingTest div {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #080e19e8 59%, #050912fc);
+}
+.readingTest p {
+  position: absolute;
+  left: 100px;
+  bottom: 64px;
+  font-size: var(--reading-size);
+  letter-spacing: .09em;
+  margin: 0;
+  text-shadow: 0 2px 10px #050810, 0 1px 4px #000;
+}
+.savedData { grid-column: 1 / -1; padding-top: 82px; }
+.savedData p { margin: 0 0 25px; }
+.savedData small { display: block; margin-top: 131px; color: #d1ad75; }
+@media (max-height: 540px), (max-width: 880px) {
+  .readingTest p { font-size: clamp(50px, calc(var(--reading-size) * 1.18), 70px); letter-spacing: .04em; }
+}
+.setting input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+.setting input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  background: linear-gradient(90deg, #e2b676 var(--filled), #b8c0d044 var(--filled));
+}
+.setting input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 46px;
+  height: 46px;
+  margin-top: -19px;
+  transform: rotate(45deg);
+  background: #ffdc9d;
+  border: 5px solid #6e5233;
+  box-shadow: 0 0 16px #20120052;
+}
+.setting input[type="range"]::-moz-range-track {
+  height: 8px;
+  background: linear-gradient(90deg, #e2b676 var(--filled), #b8c0d044 var(--filled));
+}
+.setting input[type="range"]::-moz-range-thumb {
+  width: 40px;
+  height: 40px;
+  transform: rotate(45deg);
+  border-radius: 0;
+  background: #ffdc9d;
+  border: 5px solid #6e5233;
+}

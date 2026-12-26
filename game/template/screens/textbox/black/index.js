@@ -225,7 +225,7 @@ export function TextBoxBlack(props) {
         dialogKey: `${props.currentDialogKey}-name`,
     });
     return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "TextBox_Container", "data-detail": detail, style: { fontFamily: props.fontFamily }, children: [_jsx("div", { className: `TextBox_Background${miniAvatarOffClass}`, style: { opacity: props.textboxOpacity / 100 } }), _jsxs("div", { className: `TextBox_main${miniAvatarOffClass}`, children: [_jsx("div", { className: "TextBox_miniAvatarContainer", children: props.miniAvatarUrl !== '' && (_jsx("img", { className: "TextBox_miniAvatarImg", alt: "miniAvatar", src: props.miniAvatarUrl })) }), props.isHasName && (_jsxs(_Fragment, { children: [_jsx("div", { className: "TextBox_ShowName_Background", style: { opacity: props.textboxOpacity / 100 }, children: _jsx("span", { style: { opacity: 0 }, children: nameNode }) }), _jsx("div", { className: "TextBox_showName", children: nameNode })] })), _jsx("div", { className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`, style: {
-                                fontSize: fontPx,
+                                "--reading-size": fontPx,
                             }, children: sdk.renderRichTextLines(textLines, {
                                 isSettled: !props.isPreview && props.settledSignal > 0,
                                 charDelayMs: props.textDelayMs,

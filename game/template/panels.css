@@ -1,0 +1,132 @@
+/* 存读档和阅读设置都在同一座雪山里。顶部给页面，底部给 WebGAL 的菜单。 */
+#root .watchPane {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  box-sizing: border-box;
+  background: linear-gradient(110deg, #0a111bf5 25%, #111720e0 80%, #101724c9),
+              url("../background/snow_steps.webp") center / cover;
+  padding: 0 140px 150px;
+  color: #f4ecde;
+  font: 50px/1.45 "灯阁宋体", "思源宋体", serif;
+}
+.watchPane button {
+  font: inherit;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.watchPane button:disabled { cursor: default; }
+.watchPane header, .watchPane nav { display: flex; align-items: center; }
+.watchPane header {
+  height: 240px;
+  justify-content: space-between;
+}
+.watchPane h2 {
+  margin: 0;
+  color: #efcf97;
+  font: 86px/1.4 "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .16em;
+}
+.watchPane h2::after {
+  content: "";
+  display: inline-block;
+  width: 176px;
+  height: 2px;
+  background: linear-gradient(90deg, #deb376, transparent);
+  vertical-align: middle;
+  margin-left: 55px;
+}
+.watchPane nav button {
+  min-width: 141px;
+  min-height: 128px;
+  padding: 0 37px;
+  box-sizing: border-box;
+  border-block: 2px solid transparent;
+}
+.watchPane nav button:disabled { opacity: .4; }
+.watchPane nav button:is([aria-current],:enabled:hover,:focus-visible) {
+  color: #f4c989;
+  background: linear-gradient(90deg, transparent, #f4ba7c18, transparent);
+  border-image: linear-gradient(90deg,transparent,#e5bb7e,transparent) 1;
+}
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 49px 62px; }
+.book .slot {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 478px;
+  box-sizing: border-box;
+  border-block: 2px solid #a48a634f;
+  background: #20293666;
+  transition: background .2s, border-color .2s;
+  padding: 0;
+}
+.book .slot:enabled:is(:hover,:focus-visible) { background: #55443652; border-color: #edc189; }
+.slot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.slotHeader, .previewLine {
+  display: flex;
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 22px 32px 78px;
+  align-items: center;
+  color: #f9f0da;
+  justify-content: space-between;
+  text-shadow: 0 2px 10px #090d19;
+  background: linear-gradient(#070a13df, transparent);
+}
+.slotHeader span { color: #f4c485; font-size: 56px; }
+.slotHeader time { font-size: 39px; }
+.slot .empty { font-size: 48px; color: #dad4cc; letter-spacing: .08em; }
+.slot .previewLine {
+  box-sizing: border-box;
+  top: auto;
+  bottom: 0;
+  padding: 128px 30px 46px;
+  background: linear-gradient(transparent, #101620e6 62%, #101620fc);
+  text-align: left;
+  display: block;
+  color: #fff;
+  font-size: 46px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.previewLine strong { display: block; color: #f4c485; margin-bottom: 8px; font-weight: normal; }
+#root .MenuPanel_main { background: #0b111cd4; border-top: 2px solid #b2905b40; }
+#root .MenuPanel_button {
+  background: none;
+  padding: 18px 36px;
+  color: #e3ded4;
+  font-family: "灯阁宋体", "思源宋体", serif;
+}
+#root .MenuPanel_button:is(.active,:enabled:hover,:focus-visible) { color: #f8cb88; background: #dca96610; }
+#root .MenuPanel_button_icon { display: none; }
+#root .MenuPanel_button_text { font-size: 54px; letter-spacing: .13em; }
+#root .GlobalDialog_main { background: #070b13ab; font-family: "灯阁宋体", "思源宋体", serif; }
+#root .GlobalDialog_container {
+  height: auto;
+  padding: 92px 110px 66px;
+  border-width: 2px;
+  border-image: linear-gradient(90deg, transparent, #cdb582, transparent) 1;
+  background: linear-gradient(90deg, transparent, #121c2af7 14% 86%, transparent);
+}
+#root .GlobalDialog_title { color: #fff4df; font-size: 67px; text-shadow: none; }
+#root .GlobalDialog_buttonList { margin-top: 44px; }
+#root .GlobalDialog_button { padding: 21px 110px; }
+#root .GlobalDialog_button_text { color: #f4c989; font-size: 58px; }
+#root .Backlog_main { background: #08101bf0; }
+#root .Backlog_title, #root .Backlog_item_name { background: none; color: #f4c989; }
+#root .Backlog_item_text { color: #fcf2e2; font-size: 54px; }
+#root .Backlog_item_action { padding: 20px 50px; min-height: 92px; }
+#root .GlobalDialog_main { animation: none; }
+#root .GlobalDialog_button { background: #b7894d16; text-shadow: none; }
+#root .GlobalDialog_button:hover { background: #d9b58042; }
+#root .GlobalDialog_button_text { text-shadow: none; }

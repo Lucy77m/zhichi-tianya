@@ -1,0 +1,9 @@
+{
+  "screen": "options",
+  "variantId": "watch",
+  "name": "阅读设置",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": []
+}

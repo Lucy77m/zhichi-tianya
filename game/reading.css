@@ -1,3 +1,5 @@
+@import url("./template/panels.css");
+
 /* 先于引擎首屏加载。界面复用本机黑体，避免为几个按钮下载整套字库。 */
 @font-face {
   font-family: WebgalUI;
@@ -30,3 +32,6 @@
   src: url("./template/assets/round.woff2") format("woff2");
   font-display: swap;
 }
+/* 舞台先按 2560 × 1440 排版再缩放。切焦点不能把整个游戏滚出窗口。 */
+html, body, #root { overflow: clip !important; }
+body { position: fixed; inset: 0; }

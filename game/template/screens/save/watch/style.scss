@@ -1,0 +1,2 @@
+.slot:hover .empty, .slot:focus-visible .empty { color: #fed295; }
+.empty::before { content: "＋"; margin-right: .55em; }

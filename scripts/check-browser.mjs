@@ -17,6 +17,9 @@ if (!routes.length) routes.push('112', '231');
 const device = args.includes('--iphone') ? 'iPhone 13' : args.includes('--android') ? 'Pixel 5' : null;
 const touch = !!device;
 const shots = args.includes('--shots');
+const replay = args.includes('--replay');
+const save = args.includes('--save');
+const entryPoints = ['|我正往灯里添油', '|大殿里不生火。', '|散了课，孟铎'];
 const dir = '.downloads/shots/' + (device || 'desktop');
 if (shots) mkdirSync(dir, { recursive: true });
 
@@ -40,12 +43,14 @@ async function run(browser, route) {
     : { width: 1280, height: 720 };
   if (args.includes('--portrait')) [viewport.width, viewport.height] = [viewport.height, viewport.width];
   const context = await browser.newContext({ ...settings, locale: 'zh-CN', viewport, deviceScaleFactor: 1 });
-  const page = await context.newPage();
-  page.setDefaultTimeout(12000);
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('response', r => { if (!r.ok() && r.status() !== 304) errors.push(r.status() + ' ' + r.url()); });
-  page.on('dialog', dialog => dialog.accept());
+  context.setDefaultTimeout(20000);
+  context.on('page', current => {
+    current.on('pageerror', e => errors.push(e.message));
+    current.on('dialog', dialog => dialog.accept());
+  });
+  context.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
+  let page = await context.newPage();
   const hit = async target => touch ? target.tap() : target.click();
   const button = name => page.getByRole('button', { name, exact: true });
   const shot = async name => {
@@ -54,21 +59,57 @@ async function run(browser, route) {
     await page.screenshot({ path: dir + '/' + route + '-' + name + '.jpg', quality: 93 });
   };
 
-  try {
+  const history = [];
+  let restored = false;
+  const restore = async line => {
+    // 特意在有父场景、且第一步选择已生效的子场景内存档。
+    const slot = () => page.locator('.slot[data-slot="8"]');
+    const fontSize = () => page.locator('.TextBox_text').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    const normal = await fontSize();
+    await hit(page.locator('[data-action="options"]'));
+    await hit(button('大'));
+    await hit(button('返回'));
+    assert(await fontSize() > normal, '大字号未生效');
+    await hit(page.locator('[data-action="save"]'));
+    await hit(page.locator('.book').getByRole('button', { name: '下一页' }));
+    await hit(slot());
+    await slot().locator('.previewLine').waitFor();
+    await shot('save');
+    await hit(slot());
+    const dialog = page.locator('.GlobalDialog_main');
+    await dialog.waitFor();
+    await shot('overwrite');
+    await hit(dialog.locator('.GlobalDialog_button').last());
+    await dialog.waitFor({ state: 'hidden' });
+    await page.close();
+    page = await context.newPage();
     await page.goto(url);
-    await page.locator('.begin').waitFor();
-    await shot('title');
-    await hit(button('开始守灯'));
-    let position = 0, choices = 0, checked = 0, compared = 0, idle = 0;
+    await hit(page.locator('.front').getByRole('button', { name: '读档' }));
+    await slot().locator('.previewLine').waitFor();
+    await shot('load');
+    await hit(slot());
+    await page.locator('.TextBox_text').filter({ hasText: line.slice(1) }).waitFor();
+    assert.equal((await page.evaluate(readScreen)).line, line, '读档后的文字不符');
+    assert(await fontSize() > normal, '字号没有随浏览器保存');
+    restored = true;
+    console.log(route, '第八格存档、取消覆盖、关页重开、读档和字号保存通过');
+  };
+  const walk = async entry => {
+    let position = lines[route].findIndex(line => line.startsWith(entryPoints[entry]));
+    assert(position >= 0, '找不到场景开头');
+    let choices = entry, checked = 0, compared = 0, idle = 0;
+    await page.locator('.TextBox_text').filter({ hasText: lines[route][position].slice(1) }).first().waitFor();
     const picks = [...route].map(Number);
     for (;;) {
       const state = await page.evaluate(readScreen);
       if (state.route) {
         assert.equal(state.route, route);
         assert.equal(position, lines[route].length, '结尾漏句');
-        assert.deepEqual([checked, compared, choices], [1, 1, 3]);
+        assert.deepEqual([checked, compared, choices], [entry === 0 ? 1 : 0, 1, 3]);
         await shot('end');
-        break;
+        console.log(route, device || '桌面', entry === 0 ? '完整走通' : '重走' + ['灯阁', '早课', '回廊'][entry],
+          position + ' 句，查验和选择正确');
+        return;
       }
       if (++idle > 80) throw Error('推进停住：' + JSON.stringify(state));
       if (state.activity === 'inspect') {
@@ -95,6 +136,9 @@ async function run(browser, route) {
           if (/背后暗了|提着灯笼|站在风口|烫吗|裙摆上沾|大殿里|昨夜，诸灯|凑到我耳边|那团布|蹭着一点|洇成了一团|堵住我|他的靴子|缩回袖子|伸不直|哪盏是我的|鼓起腮帮子|两寸远的火苗|还有谁看过|还怕风|真的吹不灭/.test(state.line)) {
             await shot('line-' + (position + 1));
           }
+          if (save && !restored && state.line.includes('往常我只消答四个字')) {
+            await restore(state.line);
+          }
           position++;
           idle = 0;
         }
@@ -104,6 +148,8 @@ async function run(browser, route) {
       }
       await page.waitForTimeout(65);
     }
+  };
+  const openArt = async () => {
     await hit(button('此行画卷'));
     const art = paintings(route);
     assert.deepEqual(await page.locator('.plates button').evaluateAll(items => items.map(el => el.dataset.art)),
@@ -119,18 +165,44 @@ async function run(browser, route) {
     await hit(button('显示画卷操作'));
     await hit(button('返回画卷'));
     await hit(button('返回回望'));
+  };
+  try {
+    await page.goto(url);
+    await page.locator('.begin').waitFor();
+    await shot('title');
+    await hit(button('开始守灯'));
+    await walk(0);
+    history.push(route);
+    if (save) assert(restored, '没有执行存读档检查');
+    if (replay) {
+      for (const entry of [2, 1, 0]) {
+        const picks = [...route].map(Number);
+        picks[entry] = picks[entry] % [2, 3, 2][entry] + 1;
+        route = picks.join('');
+        await hit(button('重回' + ['灯阁', '早课', '回廊'][entry]));
+        await walk(entry);
+        history.unshift(route);
+      }
+    }
+    await openArt();
     await hit(button('返回标题'));
     await hit(button('回望'));
-    assert.equal(await page.locator('.journal').getAttribute('data-route'), route);
+    for (const [i, code] of history.entries()) {
+      if (i) await hit(button('下一页'));
+      assert.equal(await page.locator('.journal').getAttribute('data-route'), code);
+    }
     await hit(button('返回标题'));
     await page.locator('.begin').waitFor();
     assert.deepEqual(errors, []);
-    const transfer = await page.evaluate(() => performance.getEntriesByType('resource').reduce((n,r) => n+r.transferSize, 0));
-    console.log(route, device || '桌面', position, '句，三次选择、两次查验与回望一致。资源传输', (transfer / 1048576).toFixed(2), 'MiB');
+    console.log('画卷、回望一致，未发现资源或页面错误。');
   } catch (error) {
     mkdirSync(dir, { recursive: true });
     await page.screenshot({ path: dir + '/' + route + '-error.jpg' });
-    console.error('运行错误', errors);
+    console.error('运行错误', errors, await page.evaluate(() => {
+      const rect = document.querySelector('#root')?.getBoundingClientRect();
+      return { stage: rect?.toJSON(), top: document.body.scrollTop, left: document.body.scrollLeft,
+        hit: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.className };
+    }));
     throw error;
   } finally {
     await context.close();

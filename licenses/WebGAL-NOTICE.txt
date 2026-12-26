@@ -1,0 +1,19 @@
+《咫尺天涯》守灯序章
+WebGAL 4.7.1 © OpenWebGAL contributors
+https://github.com/OpenWebGAL/WebGAL/tree/4.7.1
+Mozilla Public License 2.0 (MPL-2.0), see WebGAL-MPL-2.0.txt
+
+The engine, original template and animation code, and modifications to those
+covered files are made available under MPL-2.0. The original source is available
+at https://github.com/OpenWebGAL/WebGAL/archive/refs/tags/4.7.1.zip and the
+official web build at https://github.com/OpenWebGAL/WebGAL/releases/tag/4.7.1.
+
+The game ships its template JavaScript and CSS as source. The entry generation
+source, scripts/entry.mjs, describes and applies the build modifications to the
+official web archive. It inlines scene text and CSS, loads subset fonts, skips
+unused Live2D, handles phone orientation, and versions the cache. No installation
+of the development editor is required.
+
+Font copyright notices and the SIL Open Font License are in
+game/template/assets/ReadingFonts-OFL.txt and game/template/assets/MaShanZheng-OFL.txt.
+Story text and illustrations are separate game content.

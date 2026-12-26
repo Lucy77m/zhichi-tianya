@@ -14,7 +14,7 @@ TITLE = "咫尺天涯"
 def game_text():
     files = [
         "game/config.txt", "game/scene/*.txt", "game/template/*.js", "game/template/*.mjs",
-        "game/template/screens/choose/watch/*.js", "game/template/screens/title/watch/*.js",
+        "game/template/screens/*/watch/*.js",
         "game/template/screens/bottomControlPanel/default/index.js",
         "game/reading.css", "game/userStyleSheet.css", "scripts/entry.mjs",
     ]

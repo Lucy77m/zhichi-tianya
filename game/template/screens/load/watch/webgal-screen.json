@@ -1,0 +1,9 @@
+{
+  "screen": "load",
+  "variantId": "watch",
+  "name": "读档",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": []
+}

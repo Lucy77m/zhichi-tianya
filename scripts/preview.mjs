@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
-import { makeEntry } from './entry.mjs';
+import { makeEntry, makeRuntime, makeServiceWorker, runtimePath } from './entry.mjs';
 import { stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
@@ -28,6 +28,9 @@ if (!existsSync(join(engineDir, 'index.html'))) {
   console.error('找不到引擎文件，请按 docs/engine.md 里的步骤把引擎放进 engine/。');
   process.exit(1);
 }
+
+const runtime = demo ? null : await makeRuntime(engineDir);
+const worker = demo ? null : await makeServiceWorker(engineDir, runtime);
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -62,8 +65,12 @@ const server = createServer(async (req, res) => {
   const file = resolve(base, '.' + (inGame ? path.slice('/game'.length) : path));
   if (!file.startsWith(base + sep)) return fail(403);
   try {
+    if (!demo && (path === runtimePath || path === '/webgal-serviceworker.js')) {
+      res.writeHead(200, { 'Content-Type': types['.js'], 'Cache-Control': 'no-cache' });
+      return res.end(req.method === 'HEAD' ? undefined : path === runtimePath ? runtime : worker);
+    }
     if (!demo && file === join(engineDir, 'index.html')) {
-      const html = await makeEntry(engineDir);
+      const html = await makeEntry(engineDir, gameDir);
       res.writeHead(200, { 'Content-Type': types['.html'], 'Cache-Control': 'no-store' });
       return res.end(req.method === 'HEAD' ? undefined : html);
     }

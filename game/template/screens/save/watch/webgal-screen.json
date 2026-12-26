@@ -1,0 +1,9 @@
+{
+  "screen": "save",
+  "variantId": "watch",
+  "name": "存档",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": []
+}

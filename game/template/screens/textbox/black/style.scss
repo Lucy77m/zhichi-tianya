@@ -18,7 +18,7 @@
 }
 .TextBox_main {
   position: absolute;
-  bottom: 96px;
+  bottom: 112px;
   left: 193px;
   right: 185px;
   min-height: 244px;
@@ -47,6 +47,7 @@
 }
 .TextBox_main:has(.TextBox_showName) { min-height: 313px; }
 .TextBox_text {
+  font-size: var(--reading-size, 52px);
   width: 100%;
   line-height: 1.52;
   box-sizing: border-box;
@@ -75,6 +76,6 @@
   bottom: auto;
 }
 @media (max-height: 540px), (max-width: 880px) {
-  .TextBox_main { left: 120px; right: 120px; }
-  .TextBox_text { font-size: 62px !important; letter-spacing: .04em; }
+  .TextBox_main { left: 120px; right: 120px; bottom: 143px; }
+  .TextBox_text { font-size: clamp(50px, calc(var(--reading-size, 52px) * 1.18), 70px); letter-spacing: .04em; }
 }

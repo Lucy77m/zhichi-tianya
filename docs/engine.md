@@ -18,7 +18,13 @@
 2. 核对 SHA-256 为 `b2eb0b474cc585ea17e9108392130d0442cb76db427106ce34ff5ba18c270271`。
 3. 解压到项目内 `.downloads/webgal-4.7.1/unzipped/`，把里面除 `game/` 以外的文件复制到 `engine/`。保留本项目自己的 `game/`。
 
-`engine/` 和 `.downloads/` 均不入库。入口由 `scripts/entry.mjs` 在内存合成，官方原件不改。只对这一版引擎去掉 Live2D 请求和整套 TTF 的声明，载入 `game/reading.css` 及本地 WOFF2 子集。改动入口后须重启本地服务。模板的 `.mjs` 必须以 JavaScript 类型提供。
+`engine/` 和 `.downloads/` 均不入库。入口由 `scripts/entry.mjs` 在内存合成，官方原件不改。校验官方主脚本指纹，通过后去掉 Live2D 请求和整套 TTF 的声明，载入 `game/reading.css` 及本地 WOFF2 子集。改动入口后须重启本地服务。模板的 `.mjs` 必须以 JavaScript 类型提供。
+
+### 读档后立即推进
+
+WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存档文字。在子场景里存档、关页、重开、读档并立即点下一句，曾经跳回第一场。现在 `makeEntry` 将小体积的场景文本作为 JSON 随 HTML 送达，`makeRuntime` 让原有的 `sceneFetcher` 先读这份内容，仍走引擎自己的解析、调用栈、变量和存档逻辑。未收录的路径沿用原读取方式。编辑文本后刷新入口即可。
+
+脚本适配只接受原版 4.7.1 的 SHA-256 和唯一替换点。引擎换版时重新验证，上游修复问题后可以去掉这一步。手机版保留 4.7.1 横屏缩放，让竖拿的 iPhone 与安卓采用同一旋转方式。缓存版本跟随合成后的主脚本。源码和许可说明见 `licenses/`。
 
 ## 从剧本到画面
 
@@ -26,6 +32,7 @@
 - 从 `game/scene/start.txt` 到 `s5_dengge.txt` 共五场。用 `callScene` 进小场景切镜头或查验，用 `return` 回原处。切图带 `-next`，避免多点一次。片名页显式指定 `black.svg`，避免把背景目录当作图片请求。
 - `deng`、`da`、`meng` 依次记下灯阁、早课、回廊的选择。查窗和对照红泥都可略过，略过不影响后续台词。重新走一场时，保留此前决定。角色选择仍由 WebGAL 原生 `choose` 处理。
 - `game/template/screens/title/watch`、`choose/watch` 分别管封面和互动。正文使用修改后的 `textbox/black`，显示裙摆或靴子时把旁白移到画面上方。底栏取消无配音可回放的按钮。
+- 设置页使用 `options/watch`。三档字号、三种字体、底色和播放参数走原有设置接口。存读档界面 `slots.js` 按六格一页排版，按原始槽位号读写，仍由 WebGAL 处理覆盖确认、导出和导入。存档管理中的操作只管理引擎数据。
 - `game/template/journal.js` 只把读完的三次决定组合记到本站浏览器的 `zcty2026:routes:v1`，同一组合只保留最新的一条，最多 12 条。WebGAL 自己保存游戏进度。换域名、浏览器或清站点数据会影响读取。
 - `paintings.mjs` 决定这一趟能看到的画卷，`gallery.js` 负责查看、翻页、无字赏画。每条路线的画卷顺序和实际切过的图都要一致。
 
@@ -33,7 +40,7 @@
 
 `check-script.mjs` 从文字稿单独推导预期，核对三组按钮文案、12 条路径、每条 3 个回走位置及画卷列表。检查器只解析本项目使用的命令，条件只支持变量等于数字。增加新语法时同步补测试。
 
-`check-browser.mjs` 运行实际网页。可给出三位走法，或加 `--all` 全跑。附加 `--iphone`、`--android`、`--portrait` 模拟不同屏幕，`--shots` 输出到 `.downloads/shots/`。用 `PLAY_URL` 指定网址，`CHROME_BIN` 指定浏览器。结果只说明程序是否按稿演出。真机、Safari 和真人盲测须另行记录。引擎会探测 WebGAL 编辑器的本地同步连接，纯静态预览无需启动编辑器。
+`check-browser.mjs` 运行实际网页。可给出三位走法，或加 `--all` 全跑。附加 `--iphone`、`--android`、`--portrait` 模拟不同屏幕，`--shots` 输出到 `.downloads/shots/`。加 `--save` 在早课子场景内的第八格存档、取消覆盖、关页重开并读档，之后逐句核对到最后。加 `--replay` 再分别从回廊、早课、灯阁改一次决定，并核对标题回望的顺序。用 `PLAY_URL` 指定网址，`CHROME_BIN` 指定浏览器。结果只说明程序是否按稿演出。真机、Safari 和真人盲测须另行记录。引擎会探测 WebGAL 编辑器的本地同步连接，纯静态预览无需启动编辑器。
 
 ## 素材来源登记
 
@@ -61,3 +68,5 @@
 日常游玩不需要 Python。检查使用 Python 3、FontTools 与 Brotli，执行 `python scripts/art/fonts.py` 即可校验已提交的三份子集。构建用的字库原件和 WebGAL 源码放在项目本地缓存，勿提交。
 
 重建时执行 `python scripts/art/fonts.py --rebuild --serif <NotoSerifCJKsc-Regular.otf> --title <MaShanZheng-Regular.ttf> --translations <WebGAL源码/packages/webgal/src/translations/zh-cn.ts>`。参数替换为实际文件路径，先按上文准备引擎以读取其中的资源圆体。亦支持 NotoSerifCJK-Regular.ttc 的第 3 个字面。脚本在临时目录裁切，汉字覆盖检查通过后才替换字库。题字只保留书名四字。
+
+2026-12-26 复查中，桌面 Chromium 从 121 的早课子场景手动存档、取消覆盖并关页，重新打开后从第八格读回，保留大字号。走完后依次回到回廊、早课、灯阁，走出 122、132、232，逐句、画卷和回望顺序一致。另用 Chromium 模拟 iPhone 竖屏跑过 212。测试使用隔离的浏览器数据，未操作用户的实际存档。
