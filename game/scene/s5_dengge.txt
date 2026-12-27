@@ -66,4 +66,4 @@ changeFigure:none -id=xz -next;
 
 label:wan;
 changeFigure:none -id=xz -next;
-changeScene:s6_duizhi.txt;
+changeScene:a1_s6_zhouying.txt;

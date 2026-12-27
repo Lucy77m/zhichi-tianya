@@ -1,255 +1,281 @@
-import { lineMood, triggerCue } from '../../../cues.js';
+import {
+  lineMood, triggerCue,
+  getStageState, subscribeStageState,
+} from '../../../cues.js';
+import {
+  observeLineForLedger, getLedgerState, subscribeLedger,
+} from '../../../ledger.js';
 
 const __WEBGAL_SDK__ = globalThis.__WEBGAL_UI_SDK__;
 if (!__WEBGAL_SDK__) {
-  throw new Error("WebGAL UI SDK is not initialized.");
+  throw new Error('WebGAL UI SDK is not initialized.');
 }
 const { jsx: _jsx, Fragment: _Fragment, jsxs: _jsxs } = __WEBGAL_SDK__.jsxRuntime;
-const { useMemo, useEffect } = __WEBGAL_SDK__.react;
+const { useMemo, useEffect, useState } = __WEBGAL_SDK__.react;
+
 const installGlobalUiSdk = () => __WEBGAL_SDK__;
 function getUiSdk() {
-    return (typeof window !== 'undefined' ? window.__WEBGAL_UI_SDK__ : undefined) ?? installGlobalUiSdk();
+  return (typeof window !== 'undefined' ? window.__WEBGAL_UI_SDK__ : undefined) ?? installGlobalUiSdk();
 }
+
 function joinRichTextSegments(sdk, segments, lineLimit) {
-    let merged = [];
-    let prefixNodeCount = 0;
-    for (const seg of segments) {
-        const lines = sdk.parseRichTextLines(seg, { replaceSpaceWithNbsp: true });
-        prefixNodeCount = (lineLimit !== undefined ? merged.slice(0, lineLimit) : merged).flat().length;
-        if (merged.length === 0) {
-            merged = lines;
-            continue;
-        }
-        const [firstLine = [], ...restLines] = lines;
-        const joinedLast = [...merged[merged.length - 1], ...firstLine];
-        merged = [...merged.slice(0, -1), joinedLast, ...restLines];
+  let merged = [];
+  let prefixNodeCount = 0;
+  for (const seg of segments) {
+    const lines = sdk.parseRichTextLines(seg, { replaceSpaceWithNbsp: true });
+    prefixNodeCount = (lineLimit !== undefined ? merged.slice(0, lineLimit) : merged).flat().length;
+    if (merged.length === 0) {
+      merged = lines;
+      continue;
     }
-    return {
-        lines: lineLimit !== undefined ? merged.slice(0, lineLimit) : merged,
-        prefixNodeCount,
-    };
+    const [firstLine = [], ...restLines] = lines;
+    const joinedLast = [...merged[merged.length - 1], ...firstLine];
+    merged = [...merged.slice(0, -1), joinedLast, ...restLines];
+  }
+  return {
+    lines: lineLimit !== undefined ? merged.slice(0, lineLimit) : merged,
+    prefixNodeCount,
+  };
 }
+
 const TEXTBOX_BLACK_PARTS = [
-    { id: 'background', name: '文本框底图', selector: '.TextBox_Background', kind: 'container', allowLayoutEdit: true },
-    { id: 'main', name: '文本框容器', selector: '.TextBox_main', kind: 'container', allowLayoutEdit: true },
-    {
-        id: 'miniAvatar',
-        name: '小头像容器',
-        selector: '.TextBox_miniAvatarContainer',
-        kind: 'container',
-        allowLayoutEdit: true,
-    },
-    {
-        id: 'nameBackground',
-        name: '角色名背景',
-        selector: '.TextBox_ShowName_Background',
-        kind: 'container',
-        allowLayoutEdit: true,
-    },
-    { id: 'showName', name: '角色名文本', selector: '.TextBox_showName', kind: 'text', allowLayoutEdit: true },
-    { id: 'text', name: '对话正文', selector: '.TextBox_text', kind: 'text', allowLayoutEdit: false },
+  { id: 'background', name: '文本框底图', selector: '.TextBox_Background', kind: 'container', allowLayoutEdit: true },
+  { id: 'main', name: '文本框容器', selector: '.TextBox_main', kind: 'container', allowLayoutEdit: true },
+  { id: 'miniAvatar', name: '小头像容器', selector: '.TextBox_miniAvatarContainer', kind: 'container', allowLayoutEdit: true },
+  { id: 'nameBackground', name: '角色名背景', selector: '.TextBox_ShowName_Background', kind: 'container', allowLayoutEdit: true },
+  { id: 'showName', name: '角色名文本', selector: '.TextBox_showName', kind: 'text', allowLayoutEdit: true },
+  { id: 'text', name: '对话正文', selector: '.TextBox_text', kind: 'text', allowLayoutEdit: false },
 ];
-const TEXTBOX_BLACK_DEFAULT_CSS = `
-@keyframes webgalTextBoxShowSoftly {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
+
+const TEXTBOX_BLACK_DEFAULT_CSS = '';
+
+// 预生成固定粒子分布，避免每次重渲染抖动
+const SNOW_FLAKES = Array.from({ length: 34 }, (_, i) => ({
+  key: i,
+  left: `${(i * 67 + 11) % 108}%`,
+  size: 4 + (i * 5 % 7),
+  dur: `${7.5 + (i * 13 % 11)}s`,
+  delay: `-${(i * 2.37).toFixed(2)}s`,
+  opacity: (0.28 + (i % 5) * 0.11).toFixed(2),
+}));
+
+const EMBER_MOTES = Array.from({ length: 18 }, (_, i) => ({
+  key: i,
+  left: `${8 + (i * 53) % 84}%`,
+  size: 4 + (i * 3 % 5),
+  dur: `${8 + (i * 7 % 9)}s`,
+  delay: `-${(i * 3.1).toFixed(2)}s`,
+}));
+
+function speakerTone(name) {
+  if (!name) return 'narrator';
+  if (name.includes('许照')) return 'xuzhao';
+  if (name.includes('何安')) return 'hean';
+  if (name.includes('孟铎')) return 'mengduo';
+  if (name.includes('师尊')) return 'master';
+  return 'other';
 }
 
-@keyframes webgalTextDelayShow {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
+// 文字框高度固定。长句在大字号下会顶出框外，这时只把这一句缩到放得下。
+function fitSize(wanted, length, limit) {
+  let size = wanted;
+  while (size > 44 && Math.ceil(length * size * 1.09 / 2192 + .1) * size * 1.58 > limit) size -= 1;
+  return size;
 }
 
-.TextBox_Container {
-  position: absolute;
-  left: 0px;
-  top: 0px;
-  width: 2560px;
-  height: 1440px;
-  z-index: 6;
-  pointer-events: none;
-  animation: webgalTextBoxShowSoftly 0.7s ease-out forwards;
-}
-
-.TextBox_Background {
-  position: absolute;
-  left: 275px;
-  right: 25px;
-  bottom: 20px;
-  min-height: 425px;
-  max-height: 425px;
-  z-index: 2;
-  border-radius: 20px;
-  background-blend-mode: darken;
-  background:
-    linear-gradient(transparent, rgba(0, 0, 0, 0.25) 25%, rgba(0, 0, 0, 0.35) 75%, rgba(0, 0, 0, 0.6)),
-    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 25%, rgba(0, 0, 0, 0.35) 75%, transparent);
-  box-sizing: border-box;
-  transition: left 0.33s;
-}
-
-.TextBox_Background.TextBox_main_miniavatarOff {
-  left: 25px;
-}
-
-.TextBox_main {
-  position: absolute;
-  left: 275px;
-  right: 25px;
-  bottom: 20px;
-  min-height: 425px;
-  max-height: 425px;
-  z-index: 3;
-  border-radius: 20px;
-  background-blend-mode: darken;
-  padding: 75px 50px 70px 200px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  font-weight: bold;
-  color: #ffffff;
-  letter-spacing: 0.2em;
-  transition: left 0.33s;
-}
-
-.TextBox_main.TextBox_main_miniavatarOff {
-  left: 25px;
-}
-
-.TextBox_miniAvatarContainer {
-  position: absolute;
-  height: 450px;
-  width: 450px;
-  bottom: 0px;
-  left: -250px;
-  border-radius: 0px;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.TextBox_miniAvatarImg {
-  max-height: 100%;
-  max-width: 100%;
-  position: absolute;
-  bottom: 0px;
-  filter: drop-shadow(15px 0px 3px rgba(0, 0, 0, 0.5));
-}
-
-.TextBox_ShowName_Background {
-  position: absolute;
-  left: 100px;
-  top: 15px;
-  height: 80px;
-  min-width: 25%;
-  line-height: 68px;
-  padding: 0px 102.4px;
-  font-size: 51.2px;
-  border-radius: 0px;
-  z-index: 2;
-  background: transparent;
-  box-shadow: none;
-  border: 4px solid rgba(255, 255, 255, 0);
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-
-.TextBox_showName {
-  position: absolute;
-  left: 100px;
-  top: 15px;
-  height: 80px;
-  min-width: 25%;
-  line-height: 68px;
-  padding: 0px 102.4px;
-  font-size: 51.2px;
-  font-weight: bold;
-  letter-spacing: 0.2em;
-  border-radius: 0px;
-  z-index: 3;
-  border: 4px solid rgba(255, 255, 255, 0);
-  white-space: nowrap;
-  box-sizing: border-box;
-  background: linear-gradient(150deg, rgb(255, 255, 255) 0%, rgb(255, 255, 255) 35%, rgb(165, 212, 228) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.TextBox_text {
-  width: 100%;
-  display: block;
-  overflow: hidden;
-  padding-left: 0.1em;
-  line-height: 1.9em;
-  box-sizing: border-box;
-  font-weight: bold;
-  letter-spacing: 0.2em;
-  color: #ffffff;
-}
-
-.TextBox_text.TextBox_text_read {
-  color: #c0c0c0;
-}
-
-.TextBox_text ruby rt {
-  font-size: 0.45em;
-  line-height: 1;
-}
-
-.TextBox_textElement_start {
-  position: relative;
-  opacity: 0;
-  animation-name: webgalTextDelayShow;
-  animation-timing-function: ease-out;
-  animation-fill-mode: forwards;
-}
-
-.TextBox_textElement_Settled {
-  position: relative;
-  opacity: 1;
-}
-`.trim();
 export function TextBoxBlack(props) {
-    const sdk = getUiSdk();
-    const { rootProps } = sdk.useScreenParts('textbox', TEXTBOX_BLACK_PARTS, TEXTBOX_BLACK_DEFAULT_CSS);
-    const { lines: textLines, prefixNodeCount } = useMemo(() => joinRichTextSegments(sdk, props.dialogSegments, props.lineLimit), [sdk, props.dialogSegments, props.lineLimit]);
-    const nameLines = useMemo(() => (props.isHasName ? sdk.parseRichTextLines(props.showName, { lineLimit: props.lineLimit }) : []), [sdk, props.isHasName, props.showName, props.lineLimit]);
-    const hasContent = props.dialogSegments.some((s) => s !== '') || props.showName !== '';
-    const rawText = props.dialogSegments.join('');
-    useEffect(() => {
-        if (props.visible && !props.isPreview && rawText) triggerCue(rawText);
-    }, [props.visible, props.isPreview, props.currentDialogKey, rawText]);
-    if (!props.visible || (!hasContent && !props.isPreview))
-        return null;
-    // 裙摆与靴子都在画面下缘，提到它们时把旁白移到上方；冲击句微震、关键句放慢吐字。
-    const { detail, shake, slow } = lineMood(rawText);
-    const fontPx = `${(props.fontSizePercent / 100) * 25.6}px`;
-    const miniAvatarOffClass = props.miniAvatarUrl === '' ? ' TextBox_main_miniavatarOff' : '';
-    const nameNode = sdk.renderRichTextLines(nameLines, {
-        isSettled: true,
-        dialogKey: `${props.currentDialogKey}-name`,
-    });
-    return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "TextBox_Container", "data-detail": detail, "data-shake": shake, "data-slow": slow, style: { fontFamily: props.fontFamily }, children: [_jsx("div", { className: `TextBox_Background${miniAvatarOffClass}`, style: { opacity: props.textboxOpacity / 100 } }), _jsxs("div", { className: `TextBox_main${miniAvatarOffClass}`, children: [_jsx("div", { className: "TextBox_miniAvatarContainer", children: props.miniAvatarUrl !== '' && (_jsx("img", { className: "TextBox_miniAvatarImg", alt: "miniAvatar", src: props.miniAvatarUrl })) }), props.isHasName && (_jsxs(_Fragment, { children: [_jsx("div", { className: "TextBox_ShowName_Background", style: { opacity: props.textboxOpacity / 100 }, children: _jsx("span", { style: { opacity: 0 }, children: nameNode }) }), _jsx("div", { className: "TextBox_showName", children: nameNode })] })), _jsx("div", { className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`, style: {
-                                "--reading-size": fontPx,
-                            }, children: sdk.renderRichTextLines(textLines, {
-                                isSettled: !props.isPreview && props.settledSignal > 0,
-                                charDelayMs: slow ? Math.round((props.textDelayMs || 35) * 1.8) : props.textDelayMs,
-                                charDurationMs: props.textDurationMs,
-                                revealEndMs: props.textRevealEndMs,
-                                prefixNodeCount,
-                                dialogKey: props.currentDialogKey,
-                                settledClassName: 'TextBox_textElement_Settled',
-                                animateClassName: 'TextBox_textElement_start',
-                            }) })] })] }) }));
+  const sdk = getUiSdk();
+  const { rootProps } = sdk.useScreenParts('textbox', TEXTBOX_BLACK_PARTS, TEXTBOX_BLACK_DEFAULT_CSS);
+  const { lines: textLines, prefixNodeCount } = useMemo(
+    () => joinRichTextSegments(sdk, props.dialogSegments, props.lineLimit),
+    [sdk, props.dialogSegments, props.lineLimit]
+  );
+  const nameLines = useMemo(
+    () => (props.isHasName ? sdk.parseRichTextLines(props.showName, { lineLimit: props.lineLimit }) : []),
+    [sdk, props.isHasName, props.showName, props.lineLimit]
+  );
+
+  const [stage, setStage] = useState(getStageState);
+  const [ledger, setLedger] = useState(getLedgerState);
+  const [stamp, setStamp] = useState(null);
+
+  useEffect(() => {
+    setStage(getStageState());
+    return subscribeStageState(setStage);
+  }, []);
+  useEffect(() => {
+    setLedger(getLedgerState());
+    return subscribeLedger(setLedger);
+  }, []);
+
+  useEffect(() => {
+    if (!stage.chapter) return;
+    setStamp(stage.chapter);
+    const t = setTimeout(() => setStamp(prev => (prev?.seq === stage.chapter?.seq ? null : prev)), 3200);
+    return () => clearTimeout(t);
+  }, [stage.chapter?.seq]);
+
+  const hasContent = props.dialogSegments.some((s) => s !== '') || props.showName !== '';
+  const rawText = props.dialogSegments.join('');
+
+  useEffect(() => {
+    if (props.visible && !props.isPreview && rawText) {
+      triggerCue(rawText);
+      observeLineForLedger(rawText);
+    }
+  }, [props.visible, props.isPreview, props.currentDialogKey, rawText]);
+
+  if (!props.visible || (!hasContent && !props.isPreview)) return null;
+
+  const { detail, shake, slow, freeze } = lineMood(rawText);
+  const room = (detail ? 240 : 318) - (props.isHasName ? 58 : 0);
+  const fontPx = `${fitSize((props.fontSizePercent / 100) * 25.6, rawText.length, room)}px`;
+  const miniAvatarOffClass = props.miniAvatarUrl === '' ? ' TextBox_main_miniavatarOff' : '';
+  const nameNode = sdk.renderRichTextLines(nameLines, {
+    isSettled: true,
+    dialogKey: `${props.currentDialogKey}-name`,
+  });
+  const tone = speakerTone(props.showName);
+  const showSnow = stage.fx === 'snow' || stage.fx === 'blizzard' || stage.fx === 'rift';
+  const showEmbers = stage.fx === 'embers' || stage.fx === 'rift' || stage.fx === 'warm';
+
+  return _jsx('div', {
+    ...rootProps,
+    children: _jsxs('div', {
+      className: 'TextBox_Container',
+      'data-detail': detail,
+      'data-shake': shake,
+      'data-slow': slow,
+      'data-freeze': freeze,
+      'data-speaker': tone,
+      style: { fontFamily: props.fontFamily },
+      children: [
+        // 轻量正文动态氛围层（雪花/暖尘/暗角呼吸）
+        !props.isPreview && _jsxs('div', {
+          className: `stageFx stageFx_${stage.fx} stageVig_${stage.vignette}`,
+          'aria-hidden': true,
+          children: [
+            _jsx('div', { className: 'stageVignette' }),
+            showEmbers && _jsx('div', { className: 'stageWarmGlow' }),
+            showSnow && _jsx('div', {
+              className: `stageSnow${stage.fx === 'blizzard' ? ' blizzard' : ''}`,
+              children: SNOW_FLAKES.map(f => _jsx('i', {
+                style: {
+                  left: f.left,
+                  width: `${f.size}px`,
+                  animationDuration: stage.fx === 'blizzard' ? `${(parseFloat(f.dur) * 0.55).toFixed(1)}s` : f.dur,
+                  animationDelay: f.delay,
+                  '--flake-op': f.opacity,
+                },
+              }, f.key)),
+            }),
+            showEmbers && _jsx('div', {
+              className: 'stageEmbers',
+              children: EMBER_MOTES.map(m => _jsx('i', {
+                style: {
+                  left: m.left,
+                  width: `${m.size}px`,
+                  animationDuration: m.dur,
+                  animationDelay: m.delay,
+                },
+              }, m.key)),
+            }),
+          ],
+        }),
+
+        // 左上角「时辰 · 地点」章回浮印（不挡阅读，3.2秒淡出）
+        !props.isPreview && stamp && _jsxs('aside', {
+          className: 'chapterStamp',
+          'aria-hidden': true,
+          children: [
+            _jsx('span', { className: 'stampSeal', children: stamp.time }),
+            _jsx('i', { className: 'stampRule' }),
+            _jsx('strong', { className: 'stampPlace', children: stamp.place }),
+          ],
+        }, stamp.seq),
+
+        // 右上角「灯簿新录」朱笔轻提示
+        !props.isPreview && ledger.toast && _jsxs('aside', {
+          className: 'ledgerToast',
+          role: 'status',
+          'aria-live': 'polite',
+          children: [
+            _jsx('i', { className: 'toastDot', 'aria-hidden': true }),
+            _jsx('span', { className: 'toastKind', children: '灯簿新录' }),
+            _jsx('strong', { className: 'toastTitle', children: ledger.toast.title }),
+          ],
+        }, ledger.toast.id),
+
+        // 暗墨宣纸卷轴对话框底板
+        _jsxs('div', {
+          className: `TextBox_Background${miniAvatarOffClass}`,
+          style: { opacity: Math.max(0.28, props.textboxOpacity / 100) },
+          children: [
+            _jsx('i', { className: 'scrollCorner tl', 'aria-hidden': true }),
+            _jsx('i', { className: 'scrollCorner tr', 'aria-hidden': true }),
+            _jsx('i', { className: 'scrollCorner bl', 'aria-hidden': true }),
+            _jsx('i', { className: 'scrollCorner br', 'aria-hidden': true }),
+          ],
+        }),
+
+        // 卷轴文字区
+        _jsxs('div', {
+          className: `TextBox_main${miniAvatarOffClass}`,
+          children: [
+            _jsx('div', {
+              className: 'TextBox_miniAvatarContainer',
+              children: props.miniAvatarUrl !== '' && _jsx('img', {
+                className: 'TextBox_miniAvatarImg',
+                alt: 'miniAvatar',
+                src: props.miniAvatarUrl,
+              }),
+            }),
+            props.isHasName && _jsxs(_Fragment, {
+              children: [
+                _jsx('div', {
+                  className: 'TextBox_ShowName_Background',
+                  style: { opacity: props.textboxOpacity / 100 },
+                  children: _jsx('span', { style: { opacity: 0 }, children: nameNode }),
+                }),
+                _jsxs('div', {
+                  className: `TextBox_showName speaker_${tone}`,
+                  children: [
+                    _jsx('i', { className: 'nameSeal', 'aria-hidden': true }),
+                    nameNode,
+                  ],
+                }),
+              ],
+            }),
+            _jsx('div', {
+              className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`,
+              style: { '--reading-size': fontPx },
+              children: sdk.renderRichTextLines(textLines, {
+                isSettled: !props.isPreview && props.settledSignal > 0,
+                charDelayMs: slow ? Math.round((props.textDelayMs || 35) * 1.85) : props.textDelayMs,
+                charDurationMs: props.textDurationMs,
+                revealEndMs: props.textRevealEndMs,
+                prefixNodeCount,
+                dialogKey: props.currentDialogKey,
+                settledClassName: 'TextBox_textElement_Settled',
+                animateClassName: 'TextBox_textElement_start',
+              }),
+            }),
+            // 续读微弱灯火提示光标
+            _jsx('i', { className: 'lanternCursor', 'aria-hidden': true }),
+          ],
+        }),
+      ],
+    }),
+  });
 }
+
 export const TEXTBOX_BLACK_VARIANT = {
-    screen: 'textbox',
-    variantId: 'black',
-    name: '暗黑半透 (WebGAL Black)',
-    component: TextBoxBlack,
-    parts: TEXTBOX_BLACK_PARTS,
-    defaultCssText: TEXTBOX_BLACK_DEFAULT_CSS,
+  screen: 'textbox',
+  variantId: 'black',
+  name: '灯阁书卷 (Watch Scroll)',
+  component: TextBoxBlack,
+  parts: TEXTBOX_BLACK_PARTS,
+  defaultCssText: TEXTBOX_BLACK_DEFAULT_CSS,
 };
 
 export { TEXTBOX_BLACK_PARTS as parts, TEXTBOX_BLACK_DEFAULT_CSS as defaultCssText, TextBoxBlack as Screen };

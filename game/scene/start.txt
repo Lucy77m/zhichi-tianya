@@ -6,9 +6,14 @@
 setVar:deng=0;
 setVar:da=0;
 setVar:meng=0;
-setVar:xin=0;
-setVar:jiao=0;
-setVar:jie=0;
+setVar:tan=1;
+setVar:zhou=1;
+setVar:xin=1;
+setVar:lin=2;
+setVar:hall=2;
+setVar:meng_ally=0;
+setVar:path=4;
+setVar:end=2;
 changeFigure:none -id=xz -next;
 changeFigure:none -id=sz -next;
 changeFigure:none -id=md -next;

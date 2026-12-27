@@ -8,6 +8,13 @@
 .inspect {
   background: #0f1319 url("../../../../background/embers.webp") center / cover no-repeat;
 }
+.inspect::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 48%, #070b13b8 100%);
+}
 .inspect button, .decision button {
   font-family: inherit;
   color: inherit;
@@ -16,8 +23,8 @@
 .point {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 352px;
-  height: 306px;
+  width: 360px;
+  height: 316px;
   background: transparent;
   border: 0;
 }
@@ -29,16 +36,21 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%) rotate(45deg);
-  border: 4px solid #fff0bd;
-  width: 54px;
-  height: 54px;
-  box-shadow: 0 0 20px #eea052, inset 0 0 18px #eea052;
+  border: 3px solid #ffe7a8;
+  width: 58px;
+  height: 58px;
+  box-shadow: 0 0 26px #f1a754, inset 0 0 18px #f1a754;
 }
-.point::before { animation: signal 2s infinite ease-out; }
-.point::after { width: 18px; height: 18px; background: #fff1ce; }
+.point::before { animation: signal 2.2s infinite ease-out; }
+.point::after {
+  width: 18px;
+  height: 18px;
+  background: #fff3cf;
+  box-shadow: 0 0 18px #ffcb7a;
+}
 @keyframes signal {
-  0% { scale: .8; opacity: 1; }
-  100% { scale: 1.7; opacity: 0; }
+  0% { scale: .78; opacity: 1; }
+  100% { scale: 1.85; opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .point::before { animation: none; }
@@ -47,108 +59,206 @@
   position: absolute;
   left: 50%;
   top: 76%;
-  padding: 12px 26px 16px 35px;
-  font-size: 48px;
-  letter-spacing: .18em;
+  padding: 12px 30px 14px 38px;
+  font-size: 46px;
+  letter-spacing: .2em;
   transform: translateX(-50%);
-  background: #121518e8;
-  border-block: 2px solid #d2b787;
+  background: linear-gradient(180deg, #161c26f0, #0e131cf2);
+  border: 1px solid #c9a672aa;
+  box-shadow: inset 0 0 0 4px #0b1018, 0 8px 24px #04070dc4;
   white-space: nowrap;
+  transition: background .22s, border-color .22s, color .22s;
 }
-.point:hover span { background: #56341d; }
+.point:hover span, .point:focus-visible span {
+  background: #4e321df2;
+  border-color: #f3cc8c;
+  color: #fff8e4;
+}
 .instruction {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 190px 0 102px;
-  background: linear-gradient(transparent, #0b1019f2 55%);
+  padding: 180px 0 96px;
+  background: linear-gradient(transparent, #090e17f2 55%);
   text-align: center;
-  font-size: 65px;
-  letter-spacing: .09em;
+  font-size: 62px;
+  letter-spacing: .1em;
 }
-.instruction small { display: block; font-size: 42px; color: #dbb47c; margin-bottom: 24px; }
+.instruction small {
+  display: block;
+  font-size: 40px;
+  color: #dfb77e;
+  letter-spacing: .28em;
+  margin-bottom: 22px;
+}
 .skip {
   position: absolute;
-  right: 62px;
-  bottom: 54px;
+  right: 76px;
+  bottom: 58px;
   border: 0;
+  border-bottom: 1px solid #b5946477;
   background: transparent;
-  padding: 44px;
-  font-size: 46px;
-  letter-spacing: .08em;
+  padding: 20px 26px;
+  font-size: 42px;
+  color: #d6c8b2;
+  letter-spacing: .12em;
 }
-.skip:hover { text-decoration: underline; }
+.skip:hover { color: #ffe2ad; border-color: #ebc282; }
+
+/* 灯阁木签 / 书卷选项页 */
 .decision {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse closest-side, #090e16ec, #0d121bbb 102%, #10151da3);
+  background:
+    radial-gradient(ellipse at 50% 48%, #0a101aeb 0%, #090e17d4 68%, #070b12e8 100%);
+  backdrop-filter: blur(5px);
 }
 .location {
   letter-spacing: .34em;
   padding-left: .34em;
-  color: #efc992;
-  font-size: 50px;
+  color: #f0ca90;
+  font-size: 46px;
 }
 .location::before, .location::after {
   content: "";
   display: inline-block;
   vertical-align: middle;
   height: 2px;
-  width: 149px;
-  margin: 0 36px;
+  width: 156px;
+  margin: 0 38px;
   background: linear-gradient(90deg, transparent, #d4af79);
 }
 .location::after { transform: scaleX(-1); }
-.decision p { font-size: 68px; margin: 39px 0 98px; }
+.decision p {
+  font-size: 64px;
+  margin: 34px 0 78px;
+  color: #fdf4e4;
+  text-shadow: 0 4px 20px #03070e;
+}
+.decisionList {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 1620px;
+}
 .decisionLine {
-  width: 1560px;
-  min-height: 164px;
-  margin: 19px 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 166px;
   letter-spacing: .07em;
-  font-size: 62px;
-  border: 2px solid transparent;
-  border-image: linear-gradient(90deg, transparent, #c5a77c, transparent) 1;
-  background: linear-gradient(90deg, transparent, #29231fdb 19% 81%, transparent);
+  font-size: 56px;
+  border: 1px solid #c6a47166;
+  background:
+    linear-gradient(90deg, #161d2ae0 0%, #1d2128e8 50%, #161d2ae0 100%);
+  box-shadow:
+    inset 0 0 0 6px #0c121cd0,
+    inset 0 0 0 7px #b5926138,
+    0 12px 32px #03070db0;
   text-align: left;
-  padding: 24px 0 28px 147px;
-  transition: background .2s, color .2s;
+  padding: 24px 96px 26px 46px;
+  transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease, color .22s ease;
+}
+.decisionLine::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  bottom: 16px;
+  width: 5px;
+  background: linear-gradient(180deg, transparent, #c79a5e 25%, #c79a5e 75%, transparent);
+  opacity: .55;
+  transition: opacity .22s, background .22s;
 }
 .decisionLine small {
-  display: inline-block;
-  font-size: 48px;
-  padding: 0 54px 0 0;
-  margin-right: 58px;
-  border-right: 2px solid #b08757;
-  color: #deb77d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 82px;
+  height: 82px;
+  font-size: 44px;
+  margin-right: 48px;
+  color: #f6d59e;
+  background: linear-gradient(150deg, #7d291d, #561a12);
+  border: 2px solid #c98664;
+  box-shadow: inset 0 0 0 3px #4b150e;
+  border-radius: 5px;
 }
-.decisionLine:hover, .decisionLine:focus-visible {
-  background: linear-gradient(90deg, transparent, #684329e6 22% 78%, transparent);
-  color: #fff5c8;
+.decisionText {
+  line-height: 1.38;
+  flex: 1;
 }
+.decisionLamp {
+  position: absolute;
+  right: 42px;
+  width: 18px;
+  height: 18px;
+  transform: rotate(45deg);
+  border: 2px solid #c5a16e88;
+  background: transparent;
+  transition: background .22s, box-shadow .22s, border-color .22s;
+}
+.decisionLine:hover:enabled, .decisionLine:focus-visible:enabled {
+  transform: translateY(-4px);
+  border-color: #efd097;
+  background: linear-gradient(90deg, #2d231ceb 0%, #3d2c1ff0 50%, #2d231ceb 100%);
+  box-shadow:
+    inset 0 0 0 6px #1b1510c8,
+    inset 0 0 0 7px #e5bd7f77,
+    0 18px 40px #03060ce0,
+    0 0 28px #d7944530;
+  color: #fff7dd;
+}
+.decisionLine:hover:enabled::before, .decisionLine:focus-visible:enabled::before {
+  opacity: 1;
+  background: linear-gradient(180deg, transparent, #ffd388 20%, #ffd388 80%, transparent);
+}
+.decisionLine:hover:enabled .decisionLamp, .decisionLine:focus-visible:enabled .decisionLamp {
+  border-color: #ffe8b3;
+  background: #ffcf7d;
+  box-shadow: 0 0 18px #f5a646;
+}
+.decisionLine:disabled { cursor: default; opacity: .72; }
 
+/* 暗室案牍证物对照 */
 .compare {
   position: absolute;
   inset: 0;
   z-index: 13;
-  background: radial-gradient(ellipse at 45% 50%, #263041, #0b1019e8), url("../../../../background/rival.webp") center / cover;
+  background:
+    radial-gradient(ellipse at 48% 50%, #1c2433e6, #0a0f18f6),
+    url("../../../../background/rival.webp") center / cover;
   text-align: center;
   color: #f8eedd;
-  font: 54px/1.4 "灯阁宋体", "思源宋体", serif;
+  font: 52px/1.4 "灯阁宋体", "思源宋体", serif;
 }
-.compare h2 { font-size: 70px; font-weight: normal; margin: 93px 0 81px; }
-.pair { display: flex; justify-content: center; gap: 45px; }
+.compareTag {
+  display: inline-block;
+  margin-top: 72px;
+  padding: 6px 28px;
+  font-size: 36px;
+  letter-spacing: .3em;
+  color: #f0c98d;
+  border-block: 1px solid #c6a16d88;
+}
+.compare h2 { font-size: 66px; font-weight: normal; margin: 24px 0 54px; }
+.pair { display: flex; justify-content: center; gap: 52px; }
 .pair figure { margin: 0; }
 .detail {
-  width: 1090px;
-  height: 548px;
+  width: 1060px;
+  height: 540px;
   position: relative;
   overflow: hidden;
-  border-block: 2px solid #ae9771;
+  border: 2px solid #ba996799;
+  box-shadow: inset 0 0 0 8px #0a0f17, 0 14px 36px #04070db8;
 }
 .detail.blurred {
   display: grid;
   place-items: center;
+  color: #d6c4a4;
   background: linear-gradient(#141b28ce,#0c1525bc), url("../../../../background/snow_steps.webp") center / cover;
 }
 .detail img { position: absolute; max-width: none; max-height: none; }
@@ -158,36 +268,42 @@
 .detail .ginger { width: 175%; top: -13%; left: -51%; }
 .pair figcaption {
   display: flex;
-  height: 191px;
+  height: 160px;
   justify-content: center;
   align-items: center;
-  letter-spacing: .1em;
+  gap: 18px;
+  letter-spacing: .12em;
   color: #f2c88a;
 }
 .compare button {
-  padding: 32px 64px;
+  padding: 24px 56px;
   font: inherit;
   color: #fff4e3;
   background: none;
   cursor: pointer;
-  letter-spacing: .09em;
+  letter-spacing: .1em;
   border: 0;
 }
-.compare button:hover, .compare button[aria-pressed="true"] { color: #ffda9c; }
-.compare button[aria-pressed="true"]::after {
-  display: block;
-  content: "";
-  height: 4px;
-  margin-top: 7px;
-  background: #e5b979;
+.compare figcaption button {
+  border: 1px solid #a98b6055;
+  background: #141c28b8;
+  transition: background .2s, border-color .2s, color .2s;
 }
-.compare .line { margin-top: 28px; height: 104px; }
+.compare figcaption button:hover, .compare figcaption button[aria-pressed="true"] {
+  color: #ffdf9f;
+  border-color: #e7be7d;
+  background: #3d2b1cd9;
+}
+.compare .line { margin-top: 14px; height: 92px; color: #e2dacd; }
+.compare .line.matched { color: #ffda96; text-shadow: 0 0 18px #c8863570; }
 .compare .leave {
-  margin-top: 30px;
-  border-block: 2px solid #b48a59;
-  color: #fbd594;
+  margin-top: 20px;
+  border: 1px solid #d2aa6e;
+  background: linear-gradient(90deg, #271e17d8, #3b2a1de6, #271e17d8);
+  color: #ffe0a3;
+  padding: 24px 72px;
 }
-.decisionLine:disabled { cursor: default; }
+.compare .leave:hover { background: #5a3c22eb; color: #fff6db; }
 @media (prefers-reduced-motion: no-preference) {
   .decision { animation: reveal .32s ease-out; }
   @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }

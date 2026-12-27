@@ -1,14 +1,16 @@
-/* 存读档和阅读设置都在同一座雪山里。顶部给页面，底部给 WebGAL 的菜单。 */
+/* 存读档、设置与菜单均统一为灯阁书卷暗墨宣纸风 */
 #root .watchPane {
   position: absolute;
   inset: 0;
   z-index: 15;
   box-sizing: border-box;
-  background: linear-gradient(110deg, #0a111bf5 25%, #111720e0 80%, #101724c9),
-              url("../background/snow_steps.webp") center / cover;
-  padding: 0 140px 150px;
+  background:
+    radial-gradient(ellipse at 20% 10%, #23304642, transparent 52%),
+    linear-gradient(115deg, #090f19f5 28%, #101620e8 80%, #0d141fe0),
+    url("../background/snow_steps.webp") center / cover;
+  padding: 0 132px 148px;
   color: #f4ecde;
-  font: 50px/1.45 "灯阁宋体", "思源宋体", serif;
+  font: 48px/1.45 "灯阁宋体", "思源宋体", serif;
 }
 .watchPane button {
   font: inherit;
@@ -20,50 +22,58 @@
 .watchPane button:disabled { cursor: default; }
 .watchPane header, .watchPane nav { display: flex; align-items: center; }
 .watchPane header {
-  height: 240px;
+  height: 224px;
   justify-content: space-between;
+  border-bottom: 1px solid #c5a16c44;
+  margin-bottom: 36px;
 }
 .watchPane h2 {
   margin: 0;
-  color: #efcf97;
-  font: 86px/1.4 "灯阁宋体", "思源宋体", serif;
-  letter-spacing: .16em;
+  color: #f3d096;
+  font: 82px/1.35 "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .18em;
 }
 .watchPane h2::after {
   content: "";
   display: inline-block;
-  width: 176px;
+  width: 168px;
   height: 2px;
   background: linear-gradient(90deg, #deb376, transparent);
   vertical-align: middle;
-  margin-left: 55px;
+  margin-left: 48px;
 }
 .watchPane nav button {
   min-width: 141px;
-  min-height: 128px;
-  padding: 0 37px;
+  min-height: 112px;
+  padding: 0 38px;
   box-sizing: border-box;
   border-block: 2px solid transparent;
+  transition: color .2s, background .2s;
 }
 .watchPane nav button:disabled { opacity: .4; }
 .watchPane nav button:is([aria-current],:enabled:hover,:focus-visible) {
-  color: #f4c989;
-  background: linear-gradient(90deg, transparent, #f4ba7c18, transparent);
+  color: #ffd799;
+  background: linear-gradient(90deg, transparent, #f4ba7c1c, transparent);
   border-image: linear-gradient(90deg,transparent,#e5bb7e,transparent) 1;
 }
-.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 49px 62px; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px 56px; }
 .book .slot {
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: 478px;
+  height: 468px;
   box-sizing: border-box;
-  border-block: 2px solid #a48a634f;
-  background: #20293666;
-  transition: background .2s, border-color .2s;
+  border: 1px solid #b897665e;
+  box-shadow: inset 0 0 0 6px #0c121cb8, 0 12px 30px #03070db0;
+  background: #17202d88;
+  transition: background .22s, border-color .22s, transform .22s;
   padding: 0;
 }
-.book .slot:enabled:is(:hover,:focus-visible) { background: #55443652; border-color: #edc189; }
+.book .slot:enabled:is(:hover,:focus-visible) {
+  transform: translateY(-4px);
+  background: #4e3b2d68;
+  border-color: #f1ca8e;
+}
 .slot img {
   position: absolute;
   inset: 0;
@@ -75,58 +85,73 @@
   display: flex;
   position: absolute;
   inset: 0 0 auto;
-  padding: 22px 32px 78px;
+  padding: 22px 32px 72px;
   align-items: center;
   color: #f9f0da;
   justify-content: space-between;
   text-shadow: 0 2px 10px #090d19;
-  background: linear-gradient(#070a13df, transparent);
+  background: linear-gradient(#070a13e6, transparent);
 }
-.slotHeader span { color: #f4c485; font-size: 56px; }
-.slotHeader time { font-size: 39px; }
-.slot .empty { font-size: 48px; color: #dad4cc; letter-spacing: .08em; }
+.slotHeader span { color: #f6ca88; font-size: 52px; }
+.slotHeader time { font-size: 36px; color: #dfd4c0; }
+.slot .empty { font-size: 46px; color: #c7c0b5; letter-spacing: .12em; }
 .slot .previewLine {
   box-sizing: border-box;
   top: auto;
   bottom: 0;
-  padding: 128px 30px 46px;
-  background: linear-gradient(transparent, #101620e6 62%, #101620fc);
+  padding: 120px 30px 42px;
+  background: linear-gradient(transparent, #0e141ee8 62%, #0c111afc);
   text-align: left;
   display: block;
   color: #fff;
-  font-size: 46px;
+  font-size: 44px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.previewLine strong { display: block; color: #f4c485; margin-bottom: 8px; font-weight: normal; }
-#root .MenuPanel_main { background: #0b111cd4; border-top: 2px solid #b2905b40; }
+.previewLine strong { display: block; color: #f4c989; margin-bottom: 8px; font-weight: normal; }
+
+/* 底部菜单与全局弹窗 */
+#root .MenuPanel_main {
+  background: linear-gradient(180deg, #0b111ce0, #080c15f5);
+  border-top: 1px solid #c5a16c55;
+}
 #root .MenuPanel_button {
   background: none;
-  padding: 18px 36px;
+  padding: 18px 38px;
   color: #e3ded4;
   font-family: "灯阁宋体", "思源宋体", serif;
 }
-#root .MenuPanel_button:is(.active,:enabled:hover,:focus-visible) { color: #f8cb88; background: #dca96610; }
+#root .MenuPanel_button:is(.active,:enabled:hover,:focus-visible) {
+  color: #ffdb9c;
+  background: linear-gradient(90deg, transparent, #dca9661f, transparent);
+}
 #root .MenuPanel_button_icon { display: none; }
-#root .MenuPanel_button_text { font-size: 54px; letter-spacing: .13em; }
-#root .GlobalDialog_main { background: #070b13ab; font-family: "灯阁宋体", "思源宋体", serif; }
+#root .MenuPanel_button_text { font-size: 50px; letter-spacing: .16em; }
+#root .GlobalDialog_main { background: #060a12bd; backdrop-filter: blur(5px); font-family: "灯阁宋体", "思源宋体", serif; animation: none; }
 #root .GlobalDialog_container {
   height: auto;
-  padding: 92px 110px 66px;
-  border-width: 2px;
-  border-image: linear-gradient(90deg, transparent, #cdb582, transparent) 1;
-  background: linear-gradient(90deg, transparent, #121c2af7 14% 86%, transparent);
+  padding: 86px 110px 66px;
+  border: 1px solid #cdb58299;
+  box-shadow: inset 0 0 0 8px #0a101ad8, 0 24px 60px #02050cd8;
+  background: linear-gradient(180deg, #131c2af7, #0c131ff8);
 }
-#root .GlobalDialog_title { color: #fff4df; font-size: 67px; text-shadow: none; }
+#root .GlobalDialog_title { color: #fff4df; font-size: 62px; text-shadow: none; }
 #root .GlobalDialog_buttonList { margin-top: 44px; }
-#root .GlobalDialog_button { padding: 21px 110px; }
-#root .GlobalDialog_button_text { color: #f4c989; font-size: 58px; }
-#root .Backlog_main { background: #08101bf0; }
+#root .GlobalDialog_button {
+  padding: 20px 104px;
+  background: #b7894d1e;
+  border: 1px solid #c9a46d66;
+  text-shadow: none;
+}
+#root .GlobalDialog_button:hover { background: #d9b58042; border-color: #f3ce92; }
+#root .GlobalDialog_button_text { color: #f6d194; font-size: 54px; text-shadow: none; }
+
+/* 回想页 */
+#root .Backlog_main {
+  background: linear-gradient(115deg, #080f1af7, #0c131ef5);
+  font-family: "灯阁宋体", "思源宋体", serif;
+}
 #root .Backlog_title, #root .Backlog_item_name { background: none; color: #f4c989; }
-#root .Backlog_item_text { color: #fcf2e2; font-size: 54px; }
+#root .Backlog_item_text { color: #fcf2e2; font-size: 50px; }
 #root .Backlog_item_action { padding: 20px 50px; min-height: 92px; }
-#root .GlobalDialog_main { animation: none; }
-#root .GlobalDialog_button { background: #b7894d16; text-shadow: none; }
-#root .GlobalDialog_button:hover { background: #d9b58042; }
-#root .GlobalDialog_button_text { text-shadow: none; }

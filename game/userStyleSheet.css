@@ -1,19 +1,265 @@
-/* 标题和结尾共用一份回望。以 WebGAL 的 2560 × 1440 舞台为准。 */
+/* 舞台慢推呼吸运镜、古籍随身灯簿、结局灯谱与画卷统一样式（2560 × 1440 基准） */
+
+/* 克制的电影缓慢推镜微呼吸，提升水墨分镜生命力 */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-zcty-fx="off"]) #MainStage_bg_MainContainer {
+    animation: gentleCameraDrift 28s ease-in-out infinite alternate;
+    transform-origin: 50% 48%;
+  }
+  @keyframes gentleCameraDrift {
+    0% { transform: scale(1) translate3d(0, 0, 0); }
+    100% { transform: scale(1.036) translate3d(-10px, -6px, 0); }
+  }
+}
+
+/* ---------- 随身古籍「灯簿」线索录 ---------- */
+.ledgerBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #060a12d6;
+  backdrop-filter: blur(8px);
+  font-family: "灯阁宋体", "思源宋体", serif;
+  color: #f5ecdc;
+}
+.ledgerBook {
+  width: 2180px;
+  height: 1200px;
+  display: grid;
+  grid-template-columns: 540px 1fr;
+  background:
+    radial-gradient(ellipse at 25% 20%, #26314348, transparent 58%),
+    linear-gradient(135deg, #0f1622fa, #0b1019fc);
+  border: 2px solid #cfa97099;
+  box-shadow:
+    inset 0 0 0 10px #080d16,
+    inset 0 0 0 12px #c8a26d3a,
+    0 32px 90px #010409e0;
+  overflow: hidden;
+}
+.ledgerSpine {
+  display: flex;
+  flex-direction: column;
+  padding: 64px 56px;
+  border-right: 2px solid #c5a06b4d;
+  background: linear-gradient(180deg, #131b29d6, #0d131ee8);
+}
+.ledgerSeal {
+  align-self: flex-start;
+  writing-mode: vertical-rl;
+  font-size: 68px;
+  letter-spacing: .24em;
+  padding: 26px 22px 18px;
+  color: #fce8c9;
+  background: linear-gradient(160deg, #9b3123, #731f14);
+  border: 2px solid #d58867;
+  box-shadow: inset 0 0 0 5px #6c1c12, 0 8px 24px #04080fb8;
+  border-radius: 6px;
+}
+.ledgerClock, .ledgerCount {
+  margin-top: 46px;
+  padding-top: 28px;
+  border-top: 1px solid #bfa07044;
+}
+.ledgerClock small, .ledgerCount small {
+  display: block;
+  font-size: 32px;
+  letter-spacing: .22em;
+  color: #c9ae83;
+  margin-bottom: 10px;
+}
+.ledgerClock strong, .ledgerCount strong {
+  display: block;
+  font-weight: normal;
+  font-size: 56px;
+  letter-spacing: .12em;
+  color: #ffe0a6;
+}
+.ledgerClock span {
+  display: block;
+  margin-top: 6px;
+  font-size: 38px;
+  color: #d6d0c5;
+}
+.ledgerTabs {
+  margin-top: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ledgerTabs button {
+  text-align: left;
+  padding: 22px 30px;
+  font: 44px "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .18em;
+  color: #d6cfc2;
+  background: #17202e77;
+  border: 1px solid #b5946233;
+  cursor: pointer;
+  transition: color .2s, background .2s, border-color .2s;
+}
+.ledgerTabs button:hover, .ledgerTabs button.active {
+  color: #ffe3ab;
+  background: linear-gradient(90deg, #3c2a1cd9, #221b1799);
+  border-color: #e4bc7d;
+}
+.ledgerClose {
+  margin-top: auto;
+  padding: 24px 32px;
+  font: 42px "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .2em;
+  color: #f4d399;
+  background: transparent;
+  border: 1px solid #c9a46d77;
+  cursor: pointer;
+}
+.ledgerClose:hover {
+  background: #4e341dd4;
+  color: #fff6dc;
+  border-color: #f2ca8b;
+}
+.ledgerPages {
+  display: flex;
+  flex-direction: column;
+  padding: 58px 72px;
+  overflow: hidden;
+}
+.ledgerHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #c5a16c55;
+  margin-bottom: 30px;
+}
+.ledgerHead h2 {
+  margin: 0;
+  font-weight: normal;
+  font-size: 62px;
+  letter-spacing: .18em;
+  color: #f5d298;
+}
+.ledgerHead span {
+  font-size: 34px;
+  letter-spacing: .12em;
+  color: #b7aa95;
+}
+.ledgerList, .ledgerPeople {
+  overflow-y: auto;
+  padding-right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.ledgerEntry {
+  padding: 26px 32px;
+  background: #141c29aa;
+  border: 1px solid #b6946244;
+  border-left: 4px solid #d5ab6e;
+}
+.ledgerEntry.locked {
+  opacity: .56;
+  border-left-color: #556173;
+  background: #0e141f88;
+}
+.ledgerMeta {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+.ledgerMeta em {
+  font-style: normal;
+  font-size: 34px;
+  color: #b99968;
+}
+.ledgerTag {
+  padding: 4px 16px;
+  font-size: 30px;
+  letter-spacing: .12em;
+  color: #ffe3b0;
+  background: #6c2419bb;
+  border: 1px solid #c77c6077;
+}
+.ledgerEntry.locked .ledgerTag {
+  background: #222b38;
+  border-color: #4b596d;
+  color: #9ba5b4;
+}
+.ledgerMeta h3 {
+  margin: 0;
+  font-weight: normal;
+  font-size: 44px;
+  letter-spacing: .08em;
+  color: #fff6e6;
+}
+.ledgerMeta time {
+  margin-left: auto;
+  font-size: 32px;
+  color: #d6b683;
+}
+.ledgerEntry p {
+  margin: 0;
+  font-size: 38px;
+  line-height: 1.55;
+  color: #dbd4c8;
+}
+.personCard {
+  padding: 28px 34px;
+  background: #141c29b4;
+  border: 1px solid #b6946250;
+}
+.personCard header {
+  display: flex;
+  align-items: baseline;
+  gap: 26px;
+  margin-bottom: 14px;
+}
+.personCard h3 {
+  margin: 0;
+  font-weight: normal;
+  font-size: 48px;
+  letter-spacing: .14em;
+  color: #ffdfa5;
+}
+.personCard header span {
+  font-size: 34px;
+  color: #c5ad86;
+}
+.personBase {
+  margin: 0;
+  font-size: 38px;
+  line-height: 1.55;
+  color: #e4ded3;
+}
+.personNote {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  border-left: 3px solid #c84f3c;
+  font-size: 36px;
+  line-height: 1.5;
+  color: #f6d8a6;
+}
+
+/* ---------- 回望 · 结局灯谱与画卷 ---------- */
 .journal {
   position: absolute;
   inset: 0;
   z-index: 13;
-  background: #0c1119;
+  background: #0b1018;
   color: #faf1e2;
-  font: 52px/1.55 "灯阁宋体", "思源宋体", serif;
+  font: 50px/1.55 "灯阁宋体", "思源宋体", serif;
 }
 .journal > img {
   position: absolute;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  mask-image: linear-gradient(to right, #000 10%, transparent 58%);
-  opacity: .7;
+  mask-image: linear-gradient(to right, #000 12%, transparent 58%);
+  opacity: .72;
 }
 .journal header {
   position: absolute;
@@ -22,13 +268,22 @@
   width: 44%;
   height: 100%;
   text-align: center;
-  background: linear-gradient(transparent 40%, #0c1119 89%);
+  isolation: isolate;
   text-shadow: 1px 4px 18px #03080f;
+}
+.journal header::before {
+  content: '';
+  position: absolute;
+  inset: 0 -24% 0 0;
+  z-index: -1;
+  background: linear-gradient(transparent 36%, #0b1018 88%);
+  mask-image: linear-gradient(to right, #000 60%, transparent);
 }
 .journal header small {
   display: block;
   margin-top: 759px;
   color: #eac590;
+  letter-spacing: .16em;
 }
 .journal h2 { font: 118px/1.2 "灯阁宋体", serif; letter-spacing: .18em; margin: 22px 0 32px .18em; }
 .journal p { margin: 0; }
@@ -41,46 +296,52 @@
 .journal article {
   position: relative;
   padding: 53px 0 65px;
-  border-top: 2px solid #ad9d7c66;
+  border-top: 1px solid #b9996b59;
 }
 .journal h3 { font: inherit; font-size: 62px; margin: 0 0 12px; }
 .journal h3 span {
   display: inline-block;
-  font-size: 48px;
-  color: #eac590;
+  font-size: 46px;
+  color: #f0ca8e;
   letter-spacing: .14em;
-  border-right: 2px solid #ad9d7c91;
-  margin-right: 42px;
-  padding-right: 36px;
+  border-right: 2px solid #b9996b88;
+  margin-right: 40px;
+  padding-right: 34px;
 }
-.journal article p { font-size: 48px; color: #d2d4d5; }
+.journal article p { font-size: 46px; color: #d5d3ce; }
 .journal button {
   background: none;
   border: 0;
   color: #f4d7a6;
   font: inherit;
   cursor: pointer;
-  letter-spacing: .08em;
-  padding: 28px 46px;
+  letter-spacing: .1em;
+  padding: 26px 44px;
 }
 .journal button:hover, .journal button:focus-visible { color: white; text-shadow: 0 0 24px #f4bb66; }
 .journal article button { position: absolute; top: 64px; right: -34px; }
-.journal article i { margin-left: 24px; font: 60px/1 serif; }
-.journal .echo { font-size: 48px; color: #f4d7a6; }
+.journal article i { margin-left: 20px; font: 58px/1 serif; }
+.journal .echo { font-size: 46px; color: #f6d59d; }
 .journal footer {
   display: flex;
   align-items: center;
   position: absolute;
   left: 140px;
   right: 140px;
-  bottom: 72px;
+  bottom: 68px;
 }
-.journal footer > button { margin-left: auto; border-block: 2px solid #ad9d7c91; }
+.journal footer > button {
+  margin-left: auto;
+  border: 1px solid #c39e6980;
+  background: #171e2bb8;
+  padding: 22px 48px;
+}
+.journal footer > button:hover { background: #47311ed9; border-color: #f2cb8c; }
 .journal .leaf span { margin: 0 32px; font-size: 46px; }
 
-/* 把查验与回望留给画面，选择时仍可用下方存档与读档。 */
-#root:has(.decision, .inspect, .compare, .journal) .TextBox_Container,
-#root:has(.inspect, .compare, .journal) .BottomControlPanel_main {
+/* 把查验、亮证、共鸣与回望留给画面，选择时仍可用下方存档与读档。 */
+#root:has(.decision, .inspect, .compare, .journal, .presentStage, .resonateStage) .TextBox_Container,
+#root:has(.inspect, .compare, .journal, .presentStage, .resonateStage) .BottomControlPanel_main {
   display: none;
 }
 .webgal-screen button:focus-visible {
@@ -103,8 +364,30 @@
   letter-spacing: .21em;
 }
 #introContainer > div { font-size: 158px !important; }
+/* 幕间卡与结局题词：多行居中，首行作题，其余作词。书名卡只有一行，维持原样。 */
+#introContainer > div > div:has(> div + div) {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 0 160px 90px !important;
+  text-align: center;
+}
+#introContainer > div > div:has(> div + div) > div {
+  font: 70px/1.5 "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .16em;
+  text-wrap: balance;
+}
+#introContainer > div > div:has(> div + div) > div:first-child {
+  font-size: 118px;
+  letter-spacing: .2em;
+  margin-bottom: 26px;
+}
 
-.journal footer > button + button { margin-left: 75px; }
+.journal footer > button + button { margin-left: 52px; }
 @media (prefers-reduced-motion: no-preference) {
   #chooseContainer .journal:not(.gallery) { animation: curtain 1.1s ease-out; }
   @keyframes curtain { from { opacity: 0; } to { opacity: 1; } }
@@ -117,36 +400,41 @@
   padding: 24px 98px 50px 140px;
   background: linear-gradient(#040913df, transparent);
   text-shadow: 1px 2px 9px #000;
-  font-size: 60px;
-  letter-spacing: .14em;
+  font-size: 58px;
+  letter-spacing: .16em;
 }
-.galleryBar small { font-size: 44px; color: #eac590; margin-left: 50px; }
-.galleryBar button { font-size: 52px; text-shadow: inherit; }
+.galleryBar small { font-size: 42px; color: #eac590; margin-left: 50px; }
+.galleryBar button { font-size: 48px; text-shadow: inherit; }
 .gallery .plates {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 46px 33px;
+  gap: 38px 30px;
   margin: 0 134px;
+  max-height: 1180px;
+  overflow-y: auto;
+  padding-bottom: 40px;
 }
 .gallery .plates button {
   padding: 0;
   position: relative;
   aspect-ratio: 16 / 9;
-  border: 2px solid #ac855e70;
+  border: 2px solid #b8946270;
   background: #141d29;
+  box-shadow: 0 8px 24px #03070db0;
+  transition: transform .2s, border-color .2s;
 }
 .gallery .plates span {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  padding: 38px 0 6px;
-  background: linear-gradient(transparent, #000a);
+  padding: 36px 0 8px;
+  background: linear-gradient(transparent, #060a13d8);
   color: #fff6e6;
   text-shadow: 1px 1px 4px #080b11;
-  font-size: 42px;
+  font-size: 38px;
 }
-.gallery .plates button:is(:hover,:focus-visible) { border-color: #efc686; }
+.gallery .plates button:is(:hover,:focus-visible) { border-color: #f3cc8c; transform: translateY(-4px); }
 .gallery .painting { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; }
 .gallery img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
 .gallery .prev, .gallery .next {
@@ -161,28 +449,47 @@
 .gallery .prev { left: 14px; }
 .gallery .next { right: 14px; }
 
-/* 完整版结局灯谱：五处重走紧凑排布 + 三盏结局灯状态 */
-.journalFull header small { margin-top: 640px; }
-.journalFull header p { padding: 0 76px; font-size: 46px; }
+/* 完整版结局灯谱：五处重走 + 三盏发暖光的结局灯徽 */
+.journalFull header small { margin-top: 610px; }
+.journalFull header p { padding: 0 76px; font-size: 44px; color: #efe3cf; }
 .journalFull .lanternRow {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 40px;
-  margin-top: 46px;
-  font-size: 42px;
+  gap: 28px;
+  margin-top: 44px;
+  font-size: 40px;
   letter-spacing: .1em;
 }
-.journalFull .lanternRow .lit { color: #ffd996; text-shadow: 0 0 18px #e9a34a; }
+.journalFull .lanternRow span {
+  padding: 10px 26px;
+  border: 1px solid #8a785e55;
+  background: #101723bf;
+}
+.journalFull .lanternRow .lit {
+  color: #ffe0a0;
+  border-color: #e6ba74bb;
+  background: linear-gradient(180deg, #3b2a19d8, #211914dd);
+  box-shadow: 0 0 22px #e69e4238;
+  text-shadow: 0 0 16px #e9a34a;
+}
 .journalFull .lanternRow .dim { color: #8c95a3; }
-.journalFull .lanternRow em { font-style: normal; color: #c7b18e; font-size: 38px; margin-left: 8px; }
-.journalFull .thread { top: 88px; }
-.journalFull article { padding: 28px 0 32px; }
-.journalFull h3 { font-size: 52px; margin: 0 0 6px; }
-.journalFull h3 span { font-size: 42px; margin-right: 32px; padding-right: 28px; }
-.journalFull article p { font-size: 40px; max-width: 960px; }
-.journalFull article button { top: 24px; right: -28px; font-size: 44px; padding: 20px 36px; }
-.journalFull .echo { font-size: 40px; margin-top: 18px; color: #f4d7a6; line-height: 1.45; }
+.journalFull .lanternRow em { font-style: normal; color: #d6ba8b; font-size: 36px; margin-left: 6px; }
+.journalFull .thread { top: 82px; }
+.journalFull article { padding: 26px 0 30px; }
+.journalFull h3 { font-size: 50px; margin: 0 0 6px; }
+.journalFull h3 span { font-size: 40px; margin-right: 30px; padding-right: 26px; }
+.journalFull article p { font-size: 38px; max-width: 960px; }
+.journalFull article button { top: 22px; right: -28px; font-size: 42px; padding: 18px 34px; }
+.journalFull .echo {
+  font-size: 38px;
+  margin-top: 20px;
+  padding: 20px 28px;
+  background: #151d2ab8;
+  border-left: 4px solid #d7ad6d;
+  color: #f6d79f;
+  line-height: 1.5;
+}
 
 /* 冲击句微震效果，尊重系统减少动态设置 */
 @media (prefers-reduced-motion: no-preference) {
@@ -196,3 +503,312 @@
     70% { transform: translate3d(-6px, 2px, 0); }
   }
 }
+
+
+/* ---------- 2.5 小时完全版扩展样式：四项灯签、多热点查验、灯簿亮证、终局共鸣、五结局灯谱 ---------- */
+.decisionCompact p { margin: 22px 0 46px; font-size: 56px; }
+.decisionCompact .decisionList { gap: 20px; width: 1740px; }
+.decisionCompact .decisionLine { min-height: 136px; font-size: 48px; padding: 18px 84px 20px 40px; }
+.decisionCompact .decisionLine small { width: 72px; height: 72px; font-size: 40px; margin-right: 36px; }
+
+.inspectMulti .point { z-index: 3; }
+.inspectMulti .pointSeen::before { animation: none; border-color: #9dc89e; box-shadow: 0 0 18px #6ea375; }
+.inspectMulti .pointSeen::after { background: #c9f0c8; box-shadow: 0 0 14px #78b37f; }
+.inspectMulti .pointSeen span { border-color: #8fbc93aa; color: #dcf2dc; }
+.instructionMulti { padding: 120px 140px 72px; font-size: 48px; pointer-events: none; z-index: 2; }
+.instructionMulti .inspectMsg { max-width: 1960px; margin: 0 auto; line-height: 1.48; }
+.inspectMulti .skip { z-index: 4; }
+.skipReady {
+  border: 1px solid #e7bf7d !important;
+  background: linear-gradient(90deg, #3c2919eb, #583a20f0, #3c2919eb) !important;
+  color: #fff3cf !important;
+  padding: 20px 44px !important;
+  box-shadow: 0 0 24px #e59f4744;
+}
+
+.compareAct2 .detailFull img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 随身「灯簿 · 出示此证」亮证对质舞台 */
+.presentStage {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+  font-family: "灯阁宋体", "思源宋体", serif;
+  color: #f6eedf;
+}
+.presentPanel {
+  width: 2320px;
+  height: 1260px;
+  display: grid;
+  grid-template-columns: 920px 1fr;
+  background: linear-gradient(135deg, #0d1421f4, #090e18f8);
+  border: 2px solid #cfa970aa;
+  box-shadow: inset 0 0 0 10px #070b14, 0 28px 80px #010409e6;
+  overflow: hidden;
+}
+.presentLeft {
+  display: flex;
+  flex-direction: column;
+  padding: 44px 54px;
+  border-right: 2px solid #c5a06b48;
+  background: linear-gradient(180deg, #131c2bd8, #0c121de8);
+}
+.presentBadge {
+  align-self: flex-start;
+  padding: 10px 28px;
+  font-size: 36px;
+  letter-spacing: .24em;
+  color: #fce8c9;
+  background: linear-gradient(160deg, #8f2d20, #661b12);
+  border: 1px solid #d58867;
+  box-shadow: inset 0 0 0 4px #56160e;
+}
+.presentStep {
+  margin-top: 22px;
+  font-size: 48px;
+  letter-spacing: .06em;
+  color: #ffe0a6;
+}
+.presentChances {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 36px;
+  color: #cab48d;
+}
+.presentChances i { font-style: normal; font-size: 42px; }
+.presentChances i.lit { color: #ffba66; text-shadow: 0 0 16px #e68a32; }
+.presentChances i.out { color: #546072; }
+.presentQuote {
+  margin: 22px 0 0;
+  padding: 22px 32px;
+  background: #101724dd;
+  border: 1px solid #b6946244;
+  border-left: 5px solid #d5ab6e;
+}
+.presentQuote strong {
+  display: block;
+  font-weight: normal;
+  font-size: 38px;
+  letter-spacing: .16em;
+  color: #f0c98e;
+  margin-bottom: 12px;
+}
+.presentQuote p {
+  margin: 0;
+  font-size: 42px;
+  line-height: 1.52;
+  color: #fff6e6;
+}
+.presentHint {
+  margin: 18px 0 0;
+  font-size: 34px;
+  line-height: 1.5;
+  color: #c7b89c;
+}
+.presentFeedback {
+  margin: 18px 0;
+  padding: 16px 26px;
+  font-size: 34px;
+  line-height: 1.45;
+  border-left: 4px solid;
+}
+.presentFeedback.ok {
+  background: #1b2c20d4;
+  border-color: #93cc8f;
+  color: #e4f8df;
+}
+.presentFeedback.bad {
+  background: #331919dc;
+  border-color: #d96f5d;
+  color: #ffdcd5;
+}
+.presentActions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.presentSubmit {
+  margin-top: auto;
+  padding: 26px 36px;
+  font: 44px "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .12em;
+  color: #fff6df;
+  background: linear-gradient(90deg, #7c271b, #9e3424, #7c271b);
+  border: 1px solid #e3a37e;
+  box-shadow: inset 0 0 0 4px #561910, 0 10px 28px #03060cc8;
+  cursor: pointer;
+}
+.presentSubmit:hover:enabled { filter: brightness(1.14); }
+.presentSubmit:disabled { opacity: .5; cursor: default; }
+.presentSubmit.pass {
+  background: linear-gradient(90deg, #52381c, #7a5224, #52381c);
+  border-color: #f4d08c;
+  box-shadow: inset 0 0 0 4px #382510, 0 0 28px #e5a34955;
+}
+.presentSkip {
+  padding: 18px 28px;
+  font: 36px "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .12em;
+  color: #c7bfb1;
+  background: transparent;
+  border: 1px solid #8a7b6355;
+  cursor: pointer;
+}
+.presentSkip:hover { color: #ffe2ad; border-color: #d7b176; }
+.presentRight {
+  display: flex;
+  flex-direction: column;
+  padding: 48px 54px;
+  overflow: hidden;
+}
+.presentRightHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #c5a16c55;
+  margin-bottom: 24px;
+}
+.presentRightHead h3 { margin: 0; font-weight: normal; font-size: 50px; letter-spacing: .14em; color: #f5d298; }
+.presentRightHead span { font-size: 34px; color: #b8aa94; }
+.presentGrid {
+  overflow-y: auto;
+  padding-right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.presentCard {
+  text-align: left;
+  padding: 22px 28px;
+  background: #141c2ab8;
+  border: 1px solid #b6946244;
+  border-left: 5px solid #967c54;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.presentCard:hover:enabled {
+  background: #232833d8;
+  border-color: #dfc088;
+}
+.presentCard.active {
+  background: linear-gradient(90deg, #3c2a1ce6, #241b16e8);
+  border-color: #f3ce8e;
+  border-left-color: #ffb866;
+  box-shadow: 0 0 22px #d7944533;
+}
+.presentCardHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.presentCardHead em {
+  font-style: normal;
+  padding: 2px 14px;
+  font-size: 28px;
+  color: #ffe3b0;
+  background: #6c2419bb;
+  border: 1px solid #c77c6077;
+}
+.presentCardHead strong { font-weight: normal; font-size: 40px; color: #fff6e6; }
+.presentCardHead time { margin-left: auto; font-size: 30px; color: #cbb288; }
+.presentCard p { margin: 0; font-size: 34px; line-height: 1.48; color: #d8d1c4; }
+
+/* 终局两滴油灯簿共鸣 */
+.resonateStage {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+  font-family: "灯阁宋体", "思源宋体", serif;
+  color: #fbf2e3;
+  text-align: center;
+}
+.resonateStage h2 { font-weight: normal; font-size: 60px; margin: 24px 0 54px; letter-spacing: .08em; }
+.resonateCards {
+  display: grid;
+  grid-template-columns: repeat(3, 680px);
+  gap: 40px;
+  margin-bottom: 64px;
+}
+.resonateCard {
+  padding: 46px 40px;
+  background: #101723d6;
+  border: 2px solid #b6946255;
+  box-shadow: inset 0 0 0 8px #080d16, 0 16px 40px #03070dc4;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  transition: transform .22s, border-color .22s, box-shadow .22s, background .22s;
+}
+.resonateCard:hover { transform: translateY(-6px); border-color: #ebbf7a; }
+.resonateCard.lit {
+  background: linear-gradient(180deg, #392818e8, #1d1510ee);
+  border-color: #ffd58c;
+  box-shadow: inset 0 0 0 8px #18110c, 0 0 36px #f1a34555;
+}
+.resonateDot { font-style: normal; font-size: 56px; color: #a89270; }
+.resonateCard.lit .resonateDot { color: #ffd480; text-shadow: 0 0 24px #f5a646; }
+.resonateCard strong { font-weight: normal; font-size: 46px; color: #ffe6b4; letter-spacing: .08em; }
+.resonateCard p { margin: 0; font-size: 36px; line-height: 1.55; color: #dfd6c7; }
+.resonateStage .leave {
+  padding: 26px 76px;
+  font: 48px "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .12em;
+  color: #ffe3aa;
+  background: linear-gradient(90deg, #2b1e14e0, #432c1ae8, #2b1e14e0);
+  border: 2px solid #d4aa6a;
+  box-shadow: inset 0 0 0 5px #150e0a, 0 12px 32px #03070dc4;
+  cursor: pointer;
+  transition: filter .2s, transform .2s, box-shadow .2s;
+}
+.resonateStage .leave:hover { filter: brightness(1.15); transform: translateY(-2px); }
+.resonateGo {
+  border-color: #ffd68f !important;
+  background: linear-gradient(90deg, #52361aeb, #7a4f23f2, #52361aeb) !important;
+  color: #fff8df !important;
+  box-shadow: inset 0 0 0 5px #2e1d0d, 0 0 32px #eb9e4170 !important;
+}
+
+/* 五结局灯谱 & 六节点紧凑布局（零溢出 2560×1440） */
+.journalFive header small { margin-top: 520px; }
+.journalFive .lanternRowFive {
+  flex-wrap: wrap;
+  gap: 16px 18px;
+  padding: 0 56px;
+  margin-top: 34px;
+  font-size: 34px;
+}
+.journalFive .lanternRowFive span { padding: 8px 20px; }
+.journalFive .threadSix { top: 64px; }
+.journalFive .threadSix article { padding: 18px 0 20px; }
+.journalFive .threadSix h3 { font-size: 44px; margin: 0 0 4px; }
+.journalFive .threadSix h3 span { font-size: 36px; margin-right: 24px; padding-right: 20px; }
+.journalFive .threadSix article p { font-size: 34px; max-width: 960px; }
+.journalFive .threadSix article button { top: 14px; right: -24px; font-size: 38px; padding: 14px 28px; }
+.journalFive .threadSix .echo { font-size: 34px; margin-top: 14px; padding: 16px 24px; }

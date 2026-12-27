@@ -8,55 +8,131 @@
   inset: 0;
   z-index: 6;
   pointer-events: none;
-  text-shadow: 0 2px 10px #050810, 0 1px 4px #000;
+  text-shadow: 0 2px 10px #04070e, 0 1px 4px #000;
 }
+
+/* ---------- 暗墨宣纸卷轴对话框 ---------- */
 .TextBox_Background {
   position: absolute;
-  inset: auto 0 0;
-  height: 515px;
-  background: linear-gradient(0deg, #050912fc, #080e19e8 52%, #0c142173 78%, transparent);
+  left: 112px;
+  right: 112px;
+  bottom: 92px;
+  height: 368px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #24304440, transparent 70%),
+    linear-gradient(180deg, #0b111cd6 0%, #090e18ec 42%, #070b13f5 100%);
+  border-top: 2px solid #c9a77288;
+  border-bottom: 2px solid #a8875866;
+  box-shadow:
+    inset 0 1px 0 #f3d69d2b,
+    inset 0 -1px 0 #f3d69d1a,
+    0 24px 60px #02050bc4;
+  backdrop-filter: blur(7px);
 }
+.TextBox_Background::before {
+  content: "";
+  position: absolute;
+  inset: 12px 16px;
+  border: 1px solid #c5a26d29;
+  pointer-events: none;
+}
+.scrollCorner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-color: #dfbc83aa;
+  border-style: solid;
+  border-width: 0;
+}
+.scrollCorner.tl { top: 8px; left: 12px; border-top-width: 2px; border-left-width: 2px; }
+.scrollCorner.tr { top: 8px; right: 12px; border-top-width: 2px; border-right-width: 2px; }
+.scrollCorner.bl { bottom: 8px; left: 12px; border-bottom-width: 2px; border-left-width: 2px; }
+.scrollCorner.br { bottom: 8px; right: 12px; border-bottom-width: 2px; border-right-width: 2px; }
+
 .TextBox_main {
   position: absolute;
-  bottom: 112px;
-  left: 193px;
-  right: 185px;
-  min-height: 244px;
+  left: 184px;
+  right: 184px;
+  bottom: 122px;
+  min-height: 286px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: flex-start;
+  padding-top: 20px;
+  box-sizing: border-box;
 }
 .TextBox_miniAvatarContainer, .TextBox_ShowName_Background { display: none; }
+
+/* 说话人专属木牌名签与微印 */
 .TextBox_showName {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  color: #ffe1a4;
-  font-size: 58px;
-  letter-spacing: .16em;
-  padding: 0 0 13px;
-  line-height: 1.3;
+  gap: 18px;
+  color: #ffe3ab;
+  font-size: 52px;
+  letter-spacing: .18em;
+  padding: 6px 36px 8px 24px;
+  margin: -58px 0 22px -12px;
+  line-height: 1.25;
+  background: linear-gradient(90deg, #171f2df0 0%, #1d222de0 72%, transparent 100%);
+  border-left: 4px solid #ddb574;
+  border-top: 1px solid #caa67055;
+  border-bottom: 1px solid #caa67044;
+  box-shadow: 0 8px 24px #03060cc0;
 }
 .TextBox_showName::after {
   content: "";
   display: inline-block;
-  background: linear-gradient(90deg,#e6c793,transparent);
-  margin-left: 22px;
-  vertical-align: middle;
+  background: linear-gradient(90deg, #e2be84aa, transparent);
+  margin-left: 16px;
   height: 2px;
-  width: 195px;
+  width: 140px;
 }
-.TextBox_main:has(.TextBox_showName) { min-height: 313px; }
+.nameSeal {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  background: #d8a65a;
+  box-shadow: 0 0 12px #d8a65a88;
+}
+.speaker_xuzhao {
+  color: #ffe7bf;
+  border-left-color: #c74736;
+}
+.speaker_xuzhao .nameSeal {
+  background: #c74736;
+  box-shadow: 0 0 14px #d95543aa;
+}
+.speaker_mengduo {
+  color: #dce9f5;
+  border-left-color: #6b91b0;
+}
+.speaker_mengduo .nameSeal {
+  background: #779fbe;
+  box-shadow: 0 0 12px #779fbe88;
+}
+.speaker_master {
+  color: #f4d8a0;
+  border-left-color: #b79053;
+}
+.speaker_master .nameSeal {
+  background: #c79f5e;
+  box-shadow: 0 0 12px #c79f5e88;
+}
+
 .TextBox_text {
   font-size: var(--reading-size, 52px);
   width: 100%;
-  line-height: 1.52;
+  line-height: 1.58;
   box-sizing: border-box;
   font-weight: 500;
   letter-spacing: .09em;
-  color: #fff9ee;
+  color: #fbf5ea;
   text-wrap: pretty;
 }
-.TextBox_text.TextBox_text_read { color: #e1e4e7; }
+.TextBox_text.TextBox_text_read { color: #d9dde3; }
 .TextBox_text ruby rt { font-size: .45em; line-height: 1; }
 .TextBox_textElement_start {
   position: relative;
@@ -66,16 +142,209 @@
   animation-fill-mode: forwards;
 }
 .TextBox_textElement_Settled { position: relative; opacity: 1; }
+
+/* 右下角微跳灯火续读光标 */
+.lanternCursor {
+  position: absolute;
+  right: 8px;
+  bottom: 14px;
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  background: #ffd388;
+  box-shadow: 0 0 16px #f4a442, 0 0 4px #fff6d9;
+  animation: lanternPulse 1.8s ease-in-out infinite;
+}
+@keyframes lanternPulse {
+  0%, 100% { opacity: .35; transform: rotate(45deg) scale(.86); }
+  50% { opacity: 1; transform: rotate(45deg) scale(1.12); }
+}
+
+/* 提到裙摆/靴子红泥细节时，卷轴上移避让画卷底缘 */
 .TextBox_Container[data-detail="true"] .TextBox_Background {
-  top: 0;
-  height: 365px;
-  transform: rotate(180deg);
+  top: 56px;
+  bottom: auto;
+  height: 310px;
 }
 .TextBox_Container[data-detail="true"] .TextBox_main {
-  top: 98px;
+  top: 90px;
   bottom: auto;
+  min-height: 240px;
 }
+
+/* 寒意名场面微妙冷调压暗 */
+.TextBox_Container[data-freeze="true"] .TextBox_Background {
+  border-top-color: #88a7c488;
+  background: linear-gradient(180deg, #080f1ce6 0%, #060a14f6 100%);
+}
+
+/* ---------- 轻量舞台动态氛围层 ---------- */
+.stageFx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
+html[data-zcty-fx="off"] .stageFx { display: none; }
+.stageVignette {
+  position: absolute;
+  inset: 0;
+  transition: background 1.2s ease;
+  background: radial-gradient(ellipse at 50% 45%, transparent 56%, #0509126b 100%);
+}
+.stageVig_tense .stageVignette {
+  background: radial-gradient(ellipse at 50% 45%, transparent 46%, #040710a6 100%);
+}
+.stageVig_cold .stageVignette {
+  background: radial-gradient(ellipse at 50% 46%, transparent 42%, #071324b8 100%);
+}
+.stageVig_warm .stageVignette {
+  background: radial-gradient(ellipse at 50% 48%, #f0b25c12 0%, transparent 56%, #080b1270 100%);
+}
+.stageWarmGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 82%, #f4b25c22 0%, transparent 52%);
+  animation: warmBreath 4.8s ease-in-out infinite;
+}
+@keyframes warmBreath {
+  0%, 100% { opacity: .42; }
+  50% { opacity: .92; }
+}
+.stageSnow, .stageEmbers {
+  position: absolute;
+  inset: 0;
+}
+.stageSnow i {
+  position: absolute;
+  top: -30px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f5f9ff;
+  box-shadow: 0 0 8px #cfe2ff88;
+  opacity: 0;
+  animation: stageSnowFall linear infinite;
+}
+.stageSnow.blizzard i {
+  animation-name: stageBlizzardFall;
+}
+@keyframes stageSnowFall {
+  0% { transform: translate3d(0, -30px, 0); opacity: 0; }
+  18% { opacity: var(--flake-op, .5); }
+  84% { opacity: .2; }
+  100% { transform: translate3d(-260px, 1480px, 0); opacity: 0; }
+}
+@keyframes stageBlizzardFall {
+  0% { transform: translate3d(120px, -40px, 0); opacity: 0; }
+  14% { opacity: var(--flake-op, .65); }
+  85% { opacity: .28; }
+  100% { transform: translate3d(-680px, 1480px, 0); opacity: 0; }
+}
+.stageEmbers i {
+  position: absolute;
+  bottom: -20px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffd382;
+  box-shadow: 0 0 12px #f29d38;
+  opacity: 0;
+  animation: emberFloat ease-in-out infinite;
+}
+@keyframes emberFloat {
+  0% { transform: translate3d(0, 0, 0) scale(.6); opacity: 0; }
+  25% { opacity: .55; }
+  75% { opacity: .28; }
+  100% { transform: translate3d(48px, -780px, 0) scale(1.1); opacity: 0; }
+}
+
+/* ---------- 左上角章回时辰浮印 ---------- */
+.chapterStamp {
+  position: absolute;
+  top: 56px;
+  left: 72px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 34px 18px 24px;
+  background: linear-gradient(90deg, #0b111ce8 0%, #101724d8 78%, transparent 100%);
+  border-left: 4px solid #c94836;
+  border-block: 1px solid #cda97155;
+  box-shadow: 0 10px 30px #03070db0;
+  animation: stampFade 3.2s ease both;
+}
+.stampSeal {
+  font-size: 38px;
+  letter-spacing: .2em;
+  color: #f3cc8d;
+}
+.stampRule {
+  display: inline-block;
+  width: 2px;
+  height: 36px;
+  background: #b9956280;
+}
+.stampPlace {
+  font-weight: normal;
+  font-size: 44px;
+  letter-spacing: .16em;
+  color: #fcf3e3;
+}
+@keyframes stampFade {
+  0% { opacity: 0; transform: translateX(-24px); }
+  14% { opacity: 1; transform: translateX(0); }
+  80% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(-10px); }
+}
+
+/* ---------- 右上角灯簿新录提示条 ---------- */
+.ledgerToast {
+  position: absolute;
+  top: 56px;
+  right: 72px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 34px;
+  background: linear-gradient(270deg, #161c28f0 0%, #101622e2 82%, transparent 100%);
+  border-right: 4px solid #d4523e;
+  border-block: 1px solid #d4ae7366;
+  box-shadow: 0 10px 28px #03060db8;
+  animation: toastFade 3.4s ease both;
+}
+.toastDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e15c45;
+  box-shadow: 0 0 14px #e15c45;
+}
+.toastKind {
+  font-size: 34px;
+  letter-spacing: .16em;
+  color: #e6bf82;
+}
+.toastTitle {
+  font-weight: normal;
+  font-size: 40px;
+  letter-spacing: .08em;
+  color: #fff6e5;
+}
+@keyframes toastFade {
+  0% { opacity: 0; transform: translateX(26px); }
+  12% { opacity: 1; transform: translateX(0); }
+  82% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(12px); }
+}
+
 @media (max-height: 540px), (max-width: 880px) {
-  .TextBox_main { left: 120px; right: 120px; bottom: 143px; }
-  .TextBox_text { font-size: clamp(50px, calc(var(--reading-size, 52px) * 1.18), 70px); letter-spacing: .04em; }
+  .TextBox_Background { left: 48px; right: 48px; bottom: 112px; height: 390px; }
+  .TextBox_main { left: 102px; right: 102px; bottom: 132px; }
+  .TextBox_text { font-size: clamp(50px, calc(var(--reading-size, 52px) * 1.15), 68px); letter-spacing: .04em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stageSnow, .stageEmbers, .stageWarmGlow, .lanternCursor { animation: none !important; }
+  .stageSnow, .stageEmbers { display: none; }
 }

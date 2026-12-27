@@ -8,8 +8,8 @@
 | --- | --- |
 | 电脑试玩 | 双击 `开始试玩.cmd`，或用 Node.js 运行 `node scripts/preview.mjs` 后打开 http://localhost:8420 |
 | 手机试玩 | 在电脑上双击 `手机试玩.cmd`，手机连同一 Wi-Fi，用浏览器打开窗口列出的地址 |
-| 对稿 | `node scripts/check-script.mjs`，每种走法都要显示「和定稿一致」 |
-| 浏览器复查 | 本地服务开着时运行 `node scripts/check-browser.mjs 112 231 --shots`，需要 Playwright 和 Chromium |
+| 对稿 | `node scripts/check-script.mjs`，最后要显示全部走法都能到结局、对稿全部在脚本里 |
+| 浏览器复查 | `node scripts/check-browser.mjs`，五个结局各走一遍，用法见「验证」 |
 | 看引擎示例 | `node scripts/preview.mjs --demo`，需保留下面提到的原件 |
 
 **换电脑时准备引擎**
@@ -30,15 +30,20 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 ## 从剧本到画面
 
-- `docs/opening-draft.md` 是逐句校对用的原稿，故事设定见 `docs/story.md`。改字先改稿，再改 WebGAL 脚本。每句用英文冒号和分号界定，旁白省略人名。语法见 [WebGAL 文档](https://docs.openwebgal.com)。
-- 从 `game/scene/start.txt` 到 `s5_dengge.txt` 共五场。用 `callScene` 进小场景切镜头或查验，用 `return` 回原处。切图带 `-next`，避免多点一次。片名页显式指定 `black.svg`，避免把背景目录当作图片请求。
-- `deng`、`da`、`meng` 依次记下灯阁、早课、回廊的选择。查窗和对照红泥都可略过，略过不影响后续台词。重新走一场时，保留此前决定。角色选择仍由 WebGAL 原生 `choose` 处理。
+- `docs/opening-draft.md` 和 `docs/act1-draft.md`～`act4-draft.md` 是逐句校对用的原稿，故事设定见 `docs/story.md`。改字先改稿，再改 WebGAL 脚本。每句用英文冒号和分号界定，旁白省略人名。语法见 [WebGAL 文档](https://docs.openwebgal.com)。
+- 全剧 26 场。开头是 `start.txt`、`s2`～`s5`，其后按幕命名：`a1_`、`a2_`、`a3_`、`a4_`，五个结局是 `a4_e1`～`a4_e5`，回望在 `s9_end.txt`。`s6_duizhi`、`s7_*`、`s8_hongni` 是旧的三结局尾段，现在没有路线会走到。
+- 路线码共 8 位，依次是 `deng da meng zhou xin lin hall end`，`end` 的 1～5 对应熄灯、借火、长夜、破局、再点。`tan`、`meng_ally`、`path` 只在剧中使用，不进路线码。`meng=3` 表示第二日雪亭补救坦白。
+- 切图带 `-next`，避免多点一次。片名页和幕间卡显式指定 `black.svg`。查验和对照都可略过。从回望重走时，保留此前的决定。
 - `game/template/screens/title/watch`、`choose/watch` 分别管封面和互动。正文使用修改后的 `textbox/black`，显示裙摆或靴子时把旁白移到画面上方。底栏取消无配音可回放的按钮。
 - 设置页使用 `options/watch`。三档字号、三种字体、底色和播放参数走原有设置接口。存读档界面 `slots.js` 按六格一页排版，按原始槽位号读写，仍由 WebGAL 处理覆盖确认、导出和导入。存档管理中的操作只管理引擎数据。
-- `game/template/journal.js` 只把读完的三次决定组合记到本站浏览器的 `zcty2026:routes:v1`，同一组合只保留最新的一条，最多 12 条。WebGAL 自己保存游戏进度。换域名、浏览器或清站点数据会影响读取。
+- `game/template/journal.js` 把读完的路线码记到本站浏览器的 `zcty2026:routes:v3`，同一组合只保留最新一条。WebGAL 自己保存游戏进度。换域名、浏览器或清站点数据会影响读取。
+- `game/template/ledger.js` 是随身灯簿，共 22 条疑点、6 人人物志。它按台词触发，存在浏览器里，不随 WebGAL 存档走；每换一个时辰按剧情时间对一次账，读旧档或重回时收起以后才知道的线索。改动被匹配的台词时，要同步改这里的规则。
+- 文字框高度固定。大字号下放不下的长句由 `textbox/black/index.js` 的 `fitSize` 单独缩小。
 - `paintings.mjs` 决定这一趟能看到的画卷，`gallery.js` 负责查看、翻页、无字赏画。每条路线的画卷顺序和实际切过的图都要一致。
 
-## 单文件试读
+## 单文件试读（已停更）
+
+`plans/SPEC.md` 已定网页主版为唯一正式版。下面的单文件版只适用于旧的五场试玩稿，现在的检查脚本不再提供它需要的 `--frames`，`npm run build:reader` 不可用。以下内容留作记录。
 
 `npm ci` 之后执行 `node scripts/build-reader.mjs` 得到 `dist/reader.html`，独立构建这一个文件不需要下载 WebGAL。可以改名再分发，建议在电脑浏览器打开。移动设备若只显示系统文件预览，请用网页入口。
 
@@ -50,15 +55,27 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 ## 验证
 
-`check-script.mjs` 从文字稿单独推导预期，核对三组按钮文案、12 条路径、每条 3 个回走位置及画卷列表。检查器只解析本项目使用的命令，条件只支持变量等于数字。增加新语法时同步补测试。
+`check-script.mjs` 解析真实脚本，穷举全部走法（现为 1872 条），核对这些事：每条都能到结局，没有看不到的句子，开场和四幕定稿逐句都在脚本里，画卷和实际切过的图一致，灯簿的时辰不倒退、不提前剧透，六处重回之后和直接走过来结果相同。有意与定稿不同的句子列在脚本开头的 `KNOWN`。
 
-`check-browser.mjs` 运行实际网页。可给出三位走法，或加 `--all` 全跑。附加 `--iphone`、`--android`、`--portrait` 模拟不同屏幕，`--shots` 输出到 `.downloads/shots/`。加 `--save` 在早课子场景内的第八格存档、取消覆盖、关页重开并读档，之后逐句核对到最后。加 `--replay` 再分别从回廊、早课、灯阁改一次决定，并核对标题回望的顺序。用 `PLAY_URL` 指定网址，`CHROME_BIN` 指定浏览器。结果只说明程序是否按稿演出。真机、Safari 和真人盲测须另行记录。合成入口关闭了编辑器同步请求。
+`check-browser.mjs` 用真浏览器从头点到结局，逐句核对台词、选项、玩法、结局、画卷、资源错误和文字是否溢出。它自己启动 `dist/` 的预览，所以先运行 `npm run package`。
 
-使用 Playwright 自带的 Firefox 测本地文件时，设 `PLAY_URL` 为 `dist/reader.html` 的绝对 file URL，再运行 `node scripts/check-browser.mjs --firefox --controls --save --replay 121`。脚本会检查是否额外请求其他文件或网络资源。Chromium 禁止打开本地文件时，改用本机 HTTP 服务下的 `/reader.html` 路径测试。
+| 参数 | 作用 |
+| --- | --- |
+| 不带参数 | 五个结局各走一条 |
+| `11111115` 这样的路线码 | 只走这条，须是代表路线之一 |
+| `--all` | 12 条代表路线 |
+| `--phone` | 手机横屏，触屏点击 |
+| `--large` | 大字号 |
+| `--save` | 第八格存档、关页重开、读档，再核对灯簿收回 |
+| `--replay` 或 `--replay=核灯,大殿` | 从回望重走六处或其中几处 |
+| `--shots` | 截图到 `.downloads/shots/` |
+| `--dev` | 测源文件，不用先打包 |
+
+需要 Playwright 和 Chromium。不在默认位置时，用环境变量 `PLAYWRIGHT_DIR` 指定模块目录，`CHROME_BIN` 指定浏览器；`PORT` 改端口，`JOBS` 改同时走几条，默认 5。这些结果只说明程序按稿演出。真机、Safari 和真人盲测须另行记录。
 
 ## 发行目录
 
-执行 `npm ci` 后运行 `npm run build` 生成静态目录，或用 `npm run package` 同时生成离线 ZIP。运行 `npm run preview` 测发行目录。入口可在 WebGL 不可用时转到同目录的 reader.html。打包只带运行需要的引擎资源、游戏、许可和入口适配源码。ZIP 另附本地预览脚本和说明。构建工具 esbuild 与 fflate 不参与游戏运行。
+执行 `npm ci` 后运行 `npm run build` 生成静态目录，或用 `npm run package` 同时生成离线 ZIP。运行 `npm run preview` 测发行目录。打包只带运行需要的引擎资源、游戏、许可和入口适配源码。ZIP 另附本地预览脚本和说明。构建工具 esbuild 与 fflate 不参与游戏运行。
 
 ## 素材来源登记
 
@@ -72,8 +89,25 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 | `assembly`、`master`、`whisper`、`worried` | 早课、问灯、耳语和反应 | 本作生成图 |
 | `rival`、`boots`、`right_hand` | 孟铎、红泥和旧伤 | 本作生成图 |
 | `visitor`、`lamp`、`still`、`smile`、`candle`、`question` | 登阁、两段悬念 | 本作生成图（OpenAI ImageGen） |
-| `frost_wrist`、`lamp_handover`、`master_confront`、`left_sword`、`red_mud_slope`、`fading_spirit`、`two_drops`、`empty_shelf` | 后半段摊牌、师尊威压、孟铎左手拔剑、红泥坡与三结局 | 本作生成图（Gemini Nano Banana，参照前序 22 张图风格生成，1672×941 WebP） |
-| `game/template/cues.js` | 轻量程序化环境风雪/灯阁音效、关键拟音与抽声 | 本项目自研 Web Audio API 合成代码，无外部音频素材 |
+| `frost_wrist`、`lamp_handover`、`master_confront`、`left_sword`、`red_mud_slope`、`fading_spirit`、`two_drops`、`empty_shelf`、`snow_ashes`、`lantern_market`、`relight_flame`、`reunion_pine` | 后半段摊牌、师尊威压、孟铎左手拔剑、红泥坡与三结局全套尾声（共 34 张水墨分镜） | 本作生成图（Gemini Nano Banana，参照前序 22 张图风格生成，1672×941 WebP） |
+| `zhouying_door`、`linsu_apothecary` | 2.5 小时完全版新配角首批定妆分镜：见习守灯小师妹周莹推门报封山、药庐女师叔林素寒泉药庐焚药渣 | 本作生成图（Gemini Nano Banana，参照 `ginger`、`frost_wrist`、`rival` 风格生成，1672×941 WebP） |
+| `torn_ledger`、`no_shadow_snow`、`rain_duel`、`hall_confront`、`long_night`、`break_array` | 2.5 小时完全版核心新场景水墨分镜：夜翻旧灯簿撕页竹签、第三日日光无影雪坪、三年前春雨夜演武场废手、大殿林素拍卷问师尊、结局三《长夜》青丝早白守灯、结局四《破局》红泥坡群像分引破阵（累计 42 张水墨分镜） | 本作生成图（Gemini Nano Banana，参照前序水墨分镜风格生成，1672×941 WebP） |
+| `game/bgm/tower.mp3` | 标题与灯阁守夜古琴 BGM（《平沙落雁》剪辑循环） | Charlie Huang @ Wikimedia Commons (`Pingsha_Luoyan.ogg`)，[CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
+| `game/bgm/warmth.mp3` | 楼下姜汤与上元之约古琴 BGM（《秋风词》剪辑循环） | Charlie Huang @ Wikimedia Commons (`Qiu_Feng_Ci.ogg`)，[CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
+| `game/bgm/hall.mp3` | 早课大殿与回廊暗涌古琴 BGM（《佩兰》剪辑循环） | Charlie Huang @ Wikimedia Commons (`Pei_Lan.ogg`)，[CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
+| `game/bgm/clash.mp3` | 山门风雪与孟铎拔剑古琴 BGM（《流水》中段剪辑循环） | Charlie Huang @ Wikimedia Commons (`Liu_Shui.ogg`)，[CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
+| `game/bgm/farewell.mp3` | 摊牌、红泥坡与结局一/二古琴 BGM（《阳关三叠》剪辑循环） | Charlie Huang @ Wikimedia Commons (`Guqin-Yangguan_Sandie.ogg`)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `game/bgm/reunion.mp3` | 结局三《再点》老松下重逢古琴 BGM（《醉渔唱晚》剪辑循环） | Charlie Huang @ Wikimedia Commons (`Guqin-Zuiyu_Changwan.ogg`)，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `game/audio/amb_snow.mp3` | 寒山风雪环境底噪 | Lebrozu @ Wikimedia Commons (`Sonatema_-_Viento_helado.wav`)，CC0 |
+| `game/audio/amb_tower.mp3` | 魂灯阁暖火噼啪环境底噪 | ezwa @ Wikimedia Commons (`Dry_grass_burning_in_open_fireplace.ogg`)，Public Domain |
+| `game/audio/se_page.mp3` | 灯簿翻页与合卷声 | planish @ Wikimedia Commons (`Turning_a_page.ogg`)，Public Domain |
+| `game/audio/se_snow.mp3` | 踩雪脚步声 | Lukas Beck @ Wikimedia Commons (`Walking_through_snow.mp3`)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `game/audio/se_pour.mp3` | 倒热姜汤声 | cori @ Wikimedia Commons (`Boiling_water_being_poured_into_a_mug_for_tea.ogg`)，Public Domain |
+| `game/audio/se_door.mp3` | 推木门与落门闩声 | leonmire @ Wikimedia Commons (`Squeaky_door.ogg`)，Public Domain |
+| `game/audio/se_thud.mp3` | 经书掉落与砚台摔碎闷响 | gregoryweir @ Wikimedia Commons (`Dull_thud.ogg`)，Public Domain |
+| `game/audio/se_bell.mp3` | 青铜古钟回响（降调延音处理） | Matutinho @ Wikimedia Commons (`Barrierenglocke_gross_Bronze_Ob_00934.ogg`)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `game/audio/se_note.mp3`、`se_click.mp3` | 灯簿新录古琴泛音与灯签轻拨反馈 | Charlie Huang @ Wikimedia Commons (`Fanyin.ogg` / `Ceshang_diao.ogg`)，Public Domain |
+| `game/template/cues.js`、`ledger.js` | 三层声音调度、骤然抽声、舞台动态氛围与随身灯簿系统 | 本项目自研代码 |
 | `scripts/reader/`、单文件版 | 共享界面所用 Preact 10.29.8 | [Preact](https://github.com/preactjs/preact)，MIT，见 `licenses/Preact-MIT.txt` |
 | `game/icon.svg` | 网页图标和加载标记 | 本项目自绘矢量图形 |
 | `black.svg` | 片名底色 | 本项目自制纯色 |
@@ -91,6 +125,6 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 重建时执行 `python scripts/art/fonts.py --rebuild --serif <NotoSerifCJKsc-Regular.otf> --title <MaShanZheng-Regular.ttf> --translations <WebGAL源码/packages/webgal/src/translations/zh-cn.ts>`。参数替换为实际文件路径，先按上文准备引擎以读取其中的资源圆体。亦支持 NotoSerifCJK-Regular.ttc 的第 3 个字面。脚本在临时目录裁切，汉字覆盖检查通过后才替换字库。题字只保留书名四字。
 
-2026-12-26 复查中，桌面 Chromium 从 121 的早课子场景手动存档、取消覆盖并关页，重新打开后从第八格读回，保留大字号。走完后依次回到回廊、早课、灯阁，走出 122、132、232，逐句、画卷和回望顺序一致。另用 Chromium 模拟 iPhone 竖屏跑过 212。测试使用隔离的浏览器数据，未操作用户的实际存档。
+只加了正文用字时，`--title` 和 `--translations` 可以省略，脚本会沿用现有子集里的界面字和题字。
 
-2026-12-26 单文件复查中，Firefox 直接打开本地 HTML，在 121 存读档，依次改走 122、132、232，全程没有额外请求。Chromium 经本机 HTTP 在模拟 iPhone 竖屏跑过 232，在模拟 Pixel 5 横屏从 111 改走 112、122、222。另测隐藏对白、已读快进、在选择处停下、覆盖一格存档、关页后继续与改选。浏览器的真机体验仍待验证。
+复查记录见 `plans/CURRENT.md`。

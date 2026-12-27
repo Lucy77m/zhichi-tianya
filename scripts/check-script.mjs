@@ -1,363 +1,233 @@
-// 对稿：把完整版 54 种走法各走一遍，逐句核对游戏脚本与 docs/opening-draft.md + docs/part2-draft.md 是否一致。
-// 用法：node scripts/check-script.mjs          只报结果
-//       node scripts/check-script.mjs --frames 为无 WebGL 的单文件试读版导出已经核对的画面和选择
-//       node scripts/check-script.mjs --json   另外输出每种走法应出现的句子（给浏览器试玩核对用）
-import { paintings } from '../game/template/paintings.mjs';
-import { existsSync, readFileSync } from 'node:fs';
+// 剧本检查。用法：
+//   node scripts/check-script.mjs         走完所有路线，核对定稿、画卷、灯簿和重回
+//   node scripts/check-script.mjs --json  导出 12 条代表路线，供 check-browser.mjs 逐句比对
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { paintings } from '../game/template/paintings.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const read = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
-
-// ---------- 定稿（前半段 + 后半段） ----------
-const opening = read('docs/opening-draft.md').split('## 给作者看的备注')[0];
-const part2 = read('docs/part2-draft.md');
-
-function cut(doc, from, to) {
-  const i = doc.indexOf(from);
-  if (i < 0) throw new Error(`定稿里找不到「${from}」`);
-  const j = to ? doc.indexOf(to, i + from.length) : doc.length;
-  if (j < 0) throw new Error(`定稿里找不到「${to}」`);
-  return doc.slice(i + from.length, j).split('\n').slice(1).join('\n');
-}
-
-function lines(block, pick) {
-  const out = [];
-  for (const part of block.split(/\n(?=>)|\n(?!>)/).reduce((acc, l) => {
-    const quoted = l.startsWith('>');
-    const last = acc.at(-1);
-    if (last && last.quoted === quoted) last.text.push(l);
-    else acc.push({ quoted, text: [l] });
-    return acc;
-  }, [])) {
-    const raw = part.quoted ? pick(part.text.map((l) => l.replace(/^>\s?/, ''))) : part.text;
-    for (let l of raw) {
-      l = l.trim();
-      if (!l || /^(#|---|［|（自动转入|- \*\*[甲乙丙]\*\*)/.test(l)) continue;
-      const m = l.match(/^\*\*(.+?)\*\*：(.*)$/);
-      out.push(m ? `${m[1]}|${m[2]}` : `|${l}`);
-    }
-  }
-  return out;
-}
-
-function splitBullets(q, marker) {
-  const start = q.findIndex((l) => l.trim().startsWith(marker));
-  if (start < 0) throw new Error(`找不到条件块：${marker}`);
-  const rest = [];
-  for (let i = start + 1; i < q.length; i++) {
-    if (q[i].trim().startsWith('- ')) break;
-    rest.push(q[i]);
-  }
-  return rest;
-}
-
-function expected([deng, da, meng, xin, jiao, jie]) {
-  const pickOpening = (q) => {
-    const head = q.find((l) => l.trim()) ?? '';
-    const variant = head.match(/^这里按「选择([一二三])」换一句/);
-    if (variant) {
-      const choice = { 一: deng, 二: da, 三: meng }[variant[1]];
-      const key = `- 选过${'甲乙丙'[choice - 1]}`;
-      return [q.find((l) => l.startsWith(key)).slice(key.length).trim()];
-    }
-    if (head.startsWith('只有「选择一选乙')) return deng === 2 && da === 3 ? q.slice(q.indexOf(head) + 1) : [];
-    throw new Error(`看不懂的前半段条件：${head}`);
-  };
-
-  const pickPart2 = (q) => {
-    const head = q.find((l) => l.trim()) ?? '';
-    if (head.startsWith('这里按「选择一」承接')) {
-      return splitBullets(q, deng === 1 ? '- 选过甲' : '- 选过乙');
-    }
-    if (head.startsWith('这里按「选择二（早课）」换开场')) {
-      const marker = da === 1 ? '- 选过甲' : da === 2 ? '- 选过乙' : '- 选过丙';
-      const chunk = splitBullets(q, marker);
-      if (da !== 1) return chunk;
-      // 选过甲时，按 deng 区分袖口墨痕与窗缝旧布
-      const out = [];
-      for (const l of chunk) {
-        const t = l.trim();
-        if (t.startsWith('（若 `deng==1`')) {
-          if (deng === 1) out.push(t.replace(/^（若 `deng==1` 则改为：/, '').replace(/）$/, ''));
-        } else if (t.includes('窗缝那团旧布')) {
-          if (deng === 2) out.push(t);
-        } else {
-          out.push(l);
-        }
-      }
-      return out;
-    }
-    if (head.startsWith('这里按「选择三（回廊）」决定孟铎')) {
-      return splitBullets(q, meng === 1 ? '- 选过甲' : '- 选过乙');
-    }
-    if (head.startsWith('若 `meng==1` 多两句')) {
-      return meng === 1 ? q.slice(q.indexOf(head) + 1) : [];
-    }
-    if (head.startsWith('这里按前面是否集齐条件')) {
-      return [];
-    }
-    if (head.startsWith('按缺失原因换一句')) {
-      return splitBullets(q, meng === 2 ? '- 若 `meng==2`' : '- 若 `meng==1` 且 `xin==2`');
-    }
-    throw new Error(`看不懂的后半段条件：${head}`);
-  };
-
-  const firstHalf = [
-    cut(opening, '## 第一场', '### 选择一'),
-    deng === 1 ? cut(opening, '#### 选了甲：写进灯簿', '#### 选了乙') : cut(opening, '#### 选了乙：拿油灯顶上', '### 接着往下'),
-    cut(opening, '### 接着往下', '## 第二场'),
-    cut(opening, '## 第二场', '## 第三场'),
-    cut(opening, '## 第三场', '### 选择二'),
-    [
-      cut(opening, '#### 选了甲：「诸灯安好。」', '#### 选了乙'),
-      cut(opening, '#### 选了乙：「弟子', '#### 选了丙'),
-      cut(opening, '#### 选了丙：「灭了', '## 第四场'),
-    ][da - 1],
-    cut(opening, '## 第四场', '### 选择三'),
-    meng === 1 ? cut(opening, '#### 选了甲：告诉孟铎', '#### 选了乙') : cut(opening, '#### 选了乙：瞒着孟铎', '## 第五场'),
-    cut(opening, '## 第五场', '### 结尾一'),
-    deng === 2 ? cut(opening, '### 结尾一', '### 结尾二') : cut(opening, '### 结尾二', null),
-  ].flatMap((x) => lines(x, pickOpening));
-
-  const secondHalfBlocks = [
-    cut(part2, '## 第六场', '### 选择四'),
-    xin === 1 ? cut(part2, '#### 选了甲：交灯交心', '#### 选了乙：扣灯逼问') : cut(part2, '#### 选了乙：扣灯逼问', '## 第七场'),
-    cut(part2, '## 第七场', '### 选择五'),
-  ];
-  if (jiao === 1) {
-    secondHalfBlocks.push(cut(part2, '#### 选了甲：交出魂灯', '#### 选了乙：闯往后山'));
-  } else {
-    secondHalfBlocks.push(cut(part2, '#### 选了乙：闯往后山', '##### 情况一：条件齐备'));
-    if (meng === 1 && xin === 1) {
-      secondHalfBlocks.push(cut(part2, '##### 情况一：条件齐备', '### 选择六'));
-    } else {
-      secondHalfBlocks.push(cut(part2, '##### 情况二：条件不足', '### 结局二：《借火》'));
-    }
-    if (jie === 1) {
-      secondHalfBlocks.push(cut(part2, '### 结局三：《再点》', null));
-    } else {
-      secondHalfBlocks.push(cut(part2, '### 结局二：《借火》', '### 结局三：《再点》'));
-    }
-  }
-
-  return [...firstHalf, ...secondHalfBlocks.flatMap((x) => lines(x, pickPart2))];
-}
-
-// 核对 6 组按钮文案
-const decisions = [
-  ...['一', '二', '三'].map((n) => {
-    const block = cut(opening, '### 选择' + n, '#### 选了甲');
-    return [...block.matchAll(/^- \*\*[甲乙丙]\*\*：(.*)$/gm)].map((m) => m[1].trim());
-  }),
-  ...[
-    ['四', '#### 选了甲：交灯交心'],
-    ['五', '#### 选了甲：交出魂灯'],
-    ['六', '##### 情况二'],
-  ].map(([n, endMark]) => {
-    const block = cut(part2, '### 选择' + n, endMark);
-    return [...block.matchAll(/^- \*\*[甲乙丙]\*\*：(.*)$/gm)].map((m) => m[1].trim());
-  }),
-];
-
-// ---------- 游戏脚本（只实现本项目用到的语法） ----------
+const read = p => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
+const json = process.argv.includes('--json');
 const problems = new Set();
-const COMMANDS = ['setVar', 'changeBg', 'changeFigure', 'choose', 'label', 'jumpLabel', 'changeScene', 'intro', 'end', 'callScene', 'return'];
 
-function parse(scene) {
-  const out = [];
-  for (const line of read(`game/scene/${scene}`).split('\n')) {
-    if (!line.trim() || line.startsWith(';')) continue;
-    if (!line.trimEnd().endsWith(';')) problems.add(`${scene}：这句没有用英文分号结尾：${line}`);
-    let s = line.slice(0, line.lastIndexOf(';'));
-    let when = null;
-    const args = [];
-    const at = s.search(/ -[A-Za-z]/);
-    if (at >= 0) {
-      args.push(...s.slice(at + 1).split(/ (?=-[A-Za-z])/));
-      s = s.slice(0, at);
-      when = args.find((x) => x.startsWith('-when='))?.slice(6) ?? null;
-    }
-    const k = s.indexOf(':');
-    const head = k < 0 ? s : s.slice(0, k);
-    const body = k < 0 ? '' : s.slice(k + 1);
-    if (/^[A-Za-z]/.test(head) && !COMMANDS.includes(head)) problems.add(`${scene}：不认识的命令 ${head}`);
+// 灯簿直接用游戏里的那份代码，只补上它需要的浏览器环境。
+globalThis.__WEBGAL_UI_SDK__ = { react: {} };
+const { CLUE_CATALOG, getLedgerState, observeLineForLedger, resetLedger } = await import('../game/template/ledger.js');
+
+// ---------- 解析与走读 ----------
+const COMMANDS = new Set(['setVar', 'changeBg', 'changeFigure', 'choose', 'label', 'jumpLabel', 'changeScene', 'intro', 'end', 'callScene', 'return']);
+const SPEAKERS = new Set(['', '何安', '许照', '孟铎', '师尊', '周莹', '林素', '外门弟子']);
+const ACTIVITIES = new Set(['checked', 'compared', 'old_ledger', 'zhou_oil', 'zhou_book', 'apothecary', 'resonate_drops']);
+const scenes = new Map();
+
+function parse(file) {
+  if (scenes.has(file)) return scenes.get(file);
+  const code = [];
+  scenes.set(file, code);
+  if (!existsSync(join(root, 'game/scene', file))) throw new Error('缺少场景 ' + file);
+  read('game/scene/' + file).split('\n').forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line || line.startsWith(';')) return;
+    const at = file + ':' + (i + 1);
+    if (!line.endsWith(';')) problems.add(at + ' 没有用英文分号结尾');
+    const [, main, args = ''] = line.replace(/;$/, '').match(/^(.*?)((?: -[A-Za-z].*)?)$/);
+    if (main.includes(';')) problems.add(at + ' 句中有英文分号，后半句会丢');
+    const k = main.indexOf(':');
+    const head = k < 0 ? main : main.slice(0, k);
+    const body = k < 0 ? '' : main.slice(k + 1);
+    if (!COMMANDS.has(head) && !SPEAKERS.has(head)) problems.add(at + ' 不认识的命令或人名 ' + head);
     const dir = { changeBg: 'background', changeFigure: 'figure' }[head];
-    if (dir && body !== 'none' && !existsSync(join(root, 'game', dir, body))) problems.add(`${scene}：缺图片 ${dir}/${body}`);
-    const introBg = args.find((x) => x.startsWith('-backgroundImage='))?.split('=')[1];
-    if (head === 'intro' && (!introBg || !existsSync(join(root, 'game/background', introBg)))) {
-      problems.add(scene + '：过场缺少背景图');
+    const art = head === 'intro' ? args.match(/-backgroundImage=(\S+)/)?.[1] ?? '(空)' : body;
+    if ((head === 'intro' || (dir && body !== 'none')) && !existsSync(join(root, 'game', dir ?? 'background', art))) {
+      problems.add(at + ' 缺图片 ' + art);
     }
-    out.push({ head, body, when });
-  }
-  return out;
+    const when = args.match(/-when=(\S+)/)?.[1];
+    const test = when?.match(/^(\w+)==(\d+)$/);
+    if (when && !test) problems.add(at + ' 条件只支持「变量==数字」');
+    code.push({ at, head, body, test });
+  });
+  return code;
 }
 
-function decisionCount(route) {
-  const [, , meng, xin, jiao] = route;
-  return jiao === 2 && meng === 1 && xin === 1 ? 6 : 5;
-}
-
-function play(picks, replay, frames) {
-  let image = '';
-  const show = (frame) => frames?.push({ image, scene: stack[0]?.scene || scene, ...frame });
-  const stack = [];
-  let decision = 0;
-  let rewound = false;
+// pick(标签, 选项数, 变量) 返回选第几项。replay 为 0～5 时，走到回望后再从那处重回一次。
+function play(pick, replay = null) {
   const vars = {};
-  const said = [];
-  const shown = new Set();
-  let queue = picks.slice(0, decisionCount(picks));
-  let scene = 'start.txt';
-  let code = parse(scene);
-  const jump = (to) => {
+  const said = [], pictures = [], picks = [], activities = [], marks = new Map(), used = new Set();
+  const stack = [];
+  let file = 'start.txt', code = parse(file), replayFrom = null;
+  const jump = to => {
     if (to.endsWith('.txt')) {
-      scene = to;
-      code = parse(to);
-      return 0;
+      [file, code] = [to, parse(to)];
+      if (!marks.has(to)) marks.set(to, said.length);
+      return -1;
     }
-    const i = code.findIndex((x) => x.head === 'label' && x.body === to);
-    if (i < 0) throw new Error(`${scene}：找不到标签 ${to}`);
+    const i = code.findIndex(x => x.head === 'label' && x.body === to);
+    if (i < 0) throw new Error(file + ' 找不到标签 ' + to);
     return i;
   };
-  for (let i = 0, n = 0; i < code.length; i++) {
-    if (++n > 4000) throw new Error('剧情绕圈了');
-    const { head, body, when } = code[i];
-    if (when) {
-      const m = when.match(/^(\w+)==(\d+)$/);
-      if (!m) throw new Error(`${scene}：检查工具只认识「变量==数字」：${when}`);
-      if (vars[m[1]] !== Number(m[2])) continue;
+  for (let i = 0, steps = 0; i < code.length; i++) {
+    if (++steps > 20000) throw new Error(file + ' 像是死循环');
+    const step = code[i];
+    const { head, body, test, at } = step;
+    if (test) {
+      if (vars[test[1]] === undefined) throw new Error(at + ' 用了没赋值的变量 ' + test[1]);
+      if (vars[test[1]] !== Number(test[2])) continue;
     }
-    if (head === 'changeBg' && body !== 'none') {
-      image = body.replace(/\.webp$/, '');
-      shown.add(image);
-    }
+    used.add(step);
     if (head === 'setVar') {
       const [k, v] = body.split('=');
       vars[k] = Number(v);
     } else if (head === 'callScene') {
-      stack.push({ scene, code, i });
-      i = jump(body) - 1;
+      stack.push([file, code, i]);
+      i = jump(body);
     } else if (head === 'return') {
-      if (!stack.length) throw new Error(scene + '：多余的 return');
-      ({ scene, code, i } = stack.pop());
+      [file, code, i] = stack.pop();
+    } else if (head === 'jumpLabel' || head === 'changeScene') {
+      i = jump(body);
+    } else if (head === 'changeBg') {
+      if (body !== 'none') pictures.push(body.replace('.webp', ''));
     } else if (head === 'choose') {
-      const options = body.replace(/\{(\w+)\}/g, (_, k) => vars[k]).split('|').map((o) => o.split(':'));
-      let option;
-      if (['checked', 'compared'].includes(options[0][1])) {
-        show({ type: options[0][1] });
-        option = options[0];
-      } else if (options[0][1] === 'finish') {
-        show({ type: 'finish' });
-        const route = rewound ? replay.route : picks;
-        if (queue.length || options[0][0] !== '返回标题·' + route.join('')) {
-          throw new Error('回望记录与实际选择不一致：' + options[0][0] + ' != ' + route.join(''));
+      const options = body.replace(/\{(\w+)\}/g, (_, k) => vars[k]).split('|').map(o => {
+        const k = o.lastIndexOf(':');
+        return [o.slice(0, k), o.slice(k + 1)];
+      });
+      const label = options[0][1];
+      if (label === 'finish') {
+        const route = options[0][0].split('·')[1];
+        if (replay === null || replayFrom) {
+          return { route, said, pictures, picks, activities, marks, used, replayFrom, replays: options.length - 1 };
         }
-        if (!rewound && paintings(route.join('')).map(([id]) => id).join() !== [...shown].join()) {
-          throw new Error(route.join('') + ' 画卷与实际看到的插图不一致：' + [...shown].join());
-        }
-        if (replay && !rewound) {
-          rewound = true;
-          decision = replay.index;
-          queue = replay.route.slice(replay.index, decisionCount(replay.route));
-          said.length = 0;
-          option = options[replay.index + 1];
-        } else option = options[0];
-      } else {
-        if (options.map(([text]) => text).join('|') !== decisions[decision]?.join('|')) {
-          problems.add(scene + '：第 ' + (decision + 1) + ' 个选择和稿中选项不符');
-        }
-        show({ type: 'decision', index: decision, options });
-        decision++;
-        option = options[queue.shift() - 1];
+        const to = options[replay + 1][1];
+        replayFrom = { to, at: said.length };
+        i = jump(to);
+        continue;
       }
-      if (!option) throw new Error(scene + '：选项数量不对');
-      i = jump(option[1]) - 1;
-    } else if (head === 'jumpLabel' || head === 'changeScene') i = jump(body) - 1;
-    else if (head === 'end') {
-      if (stack.length || queue.length || (replay && !rewound)) throw new Error('提前结束');
-      return said;
-    } else if (head === 'intro') show({ type: 'title', body });
-    else if (!COMMANDS.includes(head) && body) {
-      show({ type: 'line', name: head, body });
-      said.push(`${head}|${body}`);
+      let n = 0;
+      if (ACTIVITIES.has(label)) activities.push(label);
+      else picks.push([label, n = pick(label, options.length, vars), options[n][0], options.length]);
+      i = jump(options[n][1]);
+    } else if (SPEAKERS.has(head)) {
+      said.push(head + '|' + body);
     }
   }
-  throw new Error(`${scene}：走到头了也没有 end`);
+  throw new Error(file + ' 没走到回望就断了');
 }
 
-// 生成全部 54 条有效完整路线
-const allRoutes = [];
-for (const deng of [1, 2]) {
-  for (const da of [1, 2, 3]) {
-    for (const meng of [1, 2]) {
-      for (const xin of [1, 2]) {
-        allRoutes.push([deng, da, meng, xin, 1, 0]);
-        if (meng === 1 && xin === 1) {
-          allRoutes.push([deng, da, meng, xin, 2, 1]);
-          allRoutes.push([deng, da, meng, xin, 2, 2]);
-        } else {
-          allRoutes.push([deng, da, meng, xin, 2, 2]);
-        }
-      }
-    }
+// ---------- 走完全部路线 ----------
+const runs = [];
+(function explore(prefix) {
+  let options = 0, i = 0;
+  const run = play((_, count) => {
+    if (i < prefix.length) return prefix[i++];
+    options ||= count;
+    return 0;
+  });
+  if (!options) return runs.push(run);
+  for (let n = 0; n < options; n++) explore([...prefix, n]);
+})([]);
+
+const used = new Set(runs.flatMap(r => [...r.used]));
+for (const code of scenes.values()) {
+  for (const x of code) if (SPEAKERS.has(x.head) && !used.has(x)) problems.add(x.at + ' 这句哪条路线都看不到');
+}
+
+// 画卷：和真正切过的图一致。寒纹出现的早晚取决于是否当面追问，只核对有没有。
+for (const run of runs) {
+  const seen = [...new Set(run.pictures)];
+  const listed = paintings(run.route).map(([id]) => id);
+  const order = list => list.filter(id => id !== 'frost_wrist').join();
+  if (order(seen) !== order(listed) || seen.includes('frost_wrist') !== listed.includes('frost_wrist')) {
+    problems.add('画卷与实际不符 ' + run.route);
   }
 }
 
-const asFrames = process.argv.includes('--frames');
-const asJSON = process.argv.includes('--json');
-const report = {};
-let bad = 0;
-const replayStarts = ['', '|大殿里不生火。', '|散了课，孟铎', null, null];
-
-for (const route of allRoutes) {
-  const name = route.join('');
-  const want = expected(route);
-  const frames = asFrames ? [] : undefined;
-  const got = play(route, null, frames);
-  report[name] = frames ?? want;
-
-  // 对代表性路线做全部 5 处重走校验
-  if (route[0] === 1 && route[1] === 1 && route[3] === 1 && route[4] === 2) {
-    for (const index of [0, 1, 2, 3, 4]) {
-      const next = [...route];
-      const max = [2, 3, 2, 2, 2][index];
-      next[index] = next[index] % max + 1;
-      // 调整第 6 位（jie）确保路线合法
-      if (next[4] === 1) next[5] = 0;
-      else if (!(next[2] === 1 && next[3] === 1)) next[5] = 2;
-      else if (next[5] === 0) next[5] = 1;
-
-      const again = play(route, { index, route: next });
-      const all = expected(next);
-      let firstLine;
-      if (index <= 2) {
-        firstLine = all.findIndex((line) => line.startsWith(replayStarts[index]));
-      } else if (index === 3) {
-        firstLine = all.findIndex((line) =>
-          line.startsWith('|我没去合灯簿') || line.startsWith('|我的笑僵在嘴角'));
-      } else {
-        firstLine = all.findIndex((line) =>
-          line.startsWith('|还没等天黑透') || line.startsWith('|还没到入夜') || line.startsWith('|午时的钟声'));
-      }
-      if (firstLine < 0 || again.join('\n') !== all.slice(firstLine).join('\n')) {
-        problems.add(name + ' 从第 ' + (index + 1) + ' 处重走为 ' + next.join('') + ' 后不一致');
-      }
-    }
+// 灯簿：逐句喂给游戏代码。一路读下来时间只能往后走，不能出现「以后」的线索。
+const clueTime = new Map(CLUE_CATALOG.map(c => [c.id, c.time]));
+const checkLedger = (run, from = 0) => {
+  let last = from ? -1 : 0;
+  for (const line of run.said.slice(from)) {
+    observeLineForLedger(line.split('|')[1]);
+    const { at, clues, time } = getLedgerState();
+    if (at < last) return problems.add('灯簿时间倒退：' + line.slice(0, 40));
+    last = at;
+    const spoiler = clues.find(id => CLUE_CATALOG.findIndex(c => c.id === id) > CLUE_CATALOG.findLastIndex(c => c.time === time)
+      && CLUE_CATALOG.some(c => c.time === time) && !(time === '第三日 · 辰时' && clueTime.get(id) === time));
+    if (spoiler) return problems.add(`灯簿在${time}提前出现「${spoiler}」：` + line.slice(0, 40));
   }
+};
 
-  const i = Array.from({ length: Math.max(want.length, got.length) }).findIndex((_, k) => want[k] !== got[k]);
-  if (i >= 0) {
-    bad++;
-    console.error(`走法 ${name} 第 ${i + 1} 句不一致\n  定稿：${want[i]}\n  脚本：${got[i]}`);
-  } else if (!asJSON && !asFrames) {
-    const endName = { 0: '结局一·熄灯', 2: '结局二·借火', 1: '结局三·再点' }[route[5]];
-    console.log(`走法 ${name}（${endName}）：${want.length} 句，和定稿一致`);
+// 重回：沿用原来的决定再走一遍，应当和第一次读到的一模一样。
+const sample = runs.filter((_, i) => i % 7 === 0);
+for (const run of sample) {
+  resetLedger();
+  checkLedger(run);
+  const made = new Map(run.picks.map(([label, n]) => [label, n]));
+  if (run.replays !== 6) problems.add('重回入口应有 6 处');
+  for (let k = 0; k < 6; k++) {
+    const again = play(label => made.get(label), k);
+    const { to, at } = again.replayFrom;
+    if (again.said.slice(at).join() !== run.said.slice(run.marks.get(to)).join()) problems.add(`从 ${to} 重回后剧情对不上`);
+    if (run === sample[0]) checkLedger(again, at);
+    if (run === sample[0]) { resetLedger(); checkLedger(run); }
   }
 }
 
-for (const p of problems) console.error(p);
-if (asJSON || asFrames) console.log(JSON.stringify(report));
-else if (!bad && !problems.size) console.log(`全部 ${allRoutes.length} 条走法、三结局、画卷顺序与五处重走校验通过。`);
-process.exitCode = bad || problems.size ? 1 : 0;
+// ---------- 对稿：定稿里的每一句都要在脚本里 ----------
+// 查验、亮证的操作说明由界面呈现，不逐句对。下面是有意与定稿不同的句子。
+const KNOWN = [
+  '等他连夜查清师尊暗中传给执法执事的密谕', // 引号改破折号
+  '趁执事被林素或周莹的惊呼绊住半息', // 林素未必在场，改成「众人」
+  '压着茫然无措的周莹', // 「压着」改「押着」
+  '竟一个字也反驳不出来', // 脚本作「竟然」
+  '后山雪崩了吗', '快看灯阁那边', '地动了', // 三名弟子的喊声合成一句
+];
+const plain = s => s.replace(/[^\u4e00-\u9fff]/g, '');
+const script = [...scenes.values()].flat().filter(x => SPEAKERS.has(x.head)).map(x => plain(x.body)).join('')
+  + plain(read('game/template/screens/choose/watch/activities.js'));
+let matched = 0;
+for (const name of readdirSync(join(root, 'docs')).filter(f => /^(opening|act\d)-draft\.md$/.test(f)).sort()) {
+  let skip = true; // 第一个场次标题以前是写给作者的说明
+  for (const [i, raw] of read('docs/' + name).split('\n').entries()) {
+    const line = raw.trim();
+    if (/^## 给作者看的备注/.test(line)) break;
+    if (line.startsWith('#')) { skip = /^# [^#]*逐句稿|玩法|选择[一二三四五六七八]|质问|对质/.test(line); continue; }
+    if (skip && !/^(\s*- )?\*\*(何安|林素|师尊|周莹)\*\*：/.test(line)) continue;
+    if (!line || /^(［|---|（线索|（状态|\*「|\*\*(结局|真结局))/.test(line)) continue;
+    const text = line.replace(/^[>\-\s]+/, '');
+    if (/`|→|注：|提示入簿|^\*\*[^*]*[若（]|^(这里|按具体|承接|用户于|此稿|读法|只有「|\*（|（若)/.test(text)) continue;
+    const body = text.replace(/^选过[甲乙丙][^\u4e00-\u9fff*「]*/, '').replace(/^\*\*[^*]{1,8}\*\*(（[^）]*）)?：/, '');
+    for (const sentence of body.split(/(?<=[。！？…])/)) {
+      const key = plain(sentence);
+      if (key.length < 3) continue;
+      if (script.includes(key)) matched++;
+      else if (!KNOWN.some(k => key.includes(plain(k)))) problems.add(`docs/${name}:${i + 1} 脚本里没有：${sentence.slice(0, 60)}`);
+    }
+  }
+}
+
+// ---------- 浏览器实测用的代表路线 ----------
+const wanted = [
+  ['11111115', 1], ['23311225', 2], ['22112114', 1], ['13311114', 2], ['21222213', 2], ['12111113', 1],
+  ['11111111', 1], ['23222221', 2], ['12111112', 1], ['21211112', 1], ['13112222', 2], ['22321212', 1],
+];
+const plans = wanted.map(([route, tan]) => {
+  const run = runs.find(r => r.route === route && r.picks.some(([l, n]) => l === 'tan_ask' && n === tan - 1));
+  if (!run) problems.add('没有代表路线 ' + route);
+  return run && { route, said: run.said, picks: run.picks.map(([label, n, text, count]) => ({ label, n, text, count })) };
+});
+
+if (problems.size) {
+  console.error('发现问题：\n' + [...problems].slice(0, 60).map(p => ' - ' + p).join('\n'));
+  process.exit(1);
+}
+if (json) {
+  process.stdout.write(JSON.stringify(plans));
+} else {
+  const count = runs.map(r => plain(r.said.join('')).length);
+  const ends = ['熄灯', '借火', '长夜', '破局', '再点'].map((n, i) => n + ' ' + runs.filter(r => r.route[7] === String(i + 1)).length);
+  console.log(`全部 ${runs.length} 条走法都能到结局：${ends.join('，')}`);
+  console.log(`对稿 ${matched} 句，全部在脚本里`);
+  console.log(`画卷、灯簿时序和 6 处重回一致`);
+  console.log(`单周目正文 ${Math.min(...count)}～${Math.max(...count)} 个汉字`);
+}

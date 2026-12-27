@@ -1,10 +1,11 @@
 import { artUrl } from './paintings.mjs';
 import { Gallery } from './gallery.js';
 
-// 记录已经走完的六位路线码（deng da meng xin jiao jie）。读档和回溯始终由 WebGAL 管理。
-const key = 'zcty2026:routes:v2';
+// 2.5 小时完全版 8 位路线码：deng da meng zhou xin lin hall end
+// end: 1=熄灯 2=借火 3=长夜 4=破局 5=再点
+const key = 'zcty2026:routes:v3';
 let sessionOnly = null;
-export const validRoute = code => typeof code === 'string' && /^[12][123][12][12][12][012]$/.test(code);
+export const validRoute = code => typeof code === 'string' && /^[12][123][123][12][12][12][12][1-5]$/.test(code);
 
 export function readRoutes() {
   if (sessionOnly) return sessionOnly;
@@ -24,56 +25,65 @@ export function remember(code) {
   catch { sessionOnly = next; }
 }
 
+const ENDINGS = {
+  '1': { id: '1', num: '结局一', title: '熄灯', art: 'empty_shelf', quote: '「也好。小安，守好你的灯。」' },
+  '2': { id: '2', num: '结局二', title: '借火', art: 'lantern_market', quote: '「今年上元，替我下山多看两盏灯。」' },
+  '3': { id: '3', num: '结局三', title: '长夜', art: 'long_night', quote: '「守灯师兄，昨夜……诸灯可安好？」' },
+  '4': { id: '4', num: '结局四', title: '破局', art: 'break_array', quote: '「这一回，三百零七盏灯，一盏也没少。」' },
+  '5': { id: '5', num: '真结局五', title: '再点', art: 'reunion_pine', quote: '「山下的灯，灭了还能再点。」' },
+};
+
 export function endingOf(code) {
-  const jie = code[5];
-  if (jie === '0') return { id: '0', num: '结局一', title: '熄灯', art: 'empty_shelf', quote: '「也好。小安，守好你的灯。」' };
-  if (jie === '1') return { id: '1', num: '结局三', title: '再点', art: 'two_drops', quote: '「今晚不上早课，下山看灯去。」' };
-  return { id: '2', num: '结局二', title: '借火', art: 'fading_spirit', quote: '「今年上元，替我下山多看两盏灯。」' };
+  return ENDINGS[code[7]] || ENDINGS['1'];
 }
 
 export function unlockedEndings(routes) {
-  return new Set(routes.map(r => r[5]));
+  return new Set(routes.map(r => r[7]));
 }
 
 function hintFor(code, unlocked) {
-  if (unlocked.has('1')) return '三盏灯已明其真。可在下方任选节点重游，细看各路伏笔。';
-  const [, , meng, xin, jiao] = [...code];
-  if (jiao === '1') return '灯谱提示：若未把魂灯交给师尊，后山红泥坡或许还有另一条路。';
-  if (meng === '2') return '灯谱提示：若在回廊对孟铎说了实话，山口或许有人替你争出一炷香。';
-  if (xin === '2') return '灯谱提示：若在灯阁里没有与她争执伤了残魂，红泥坡上或许来得及。';
-  return '灯谱提示：人手与神智皆已齐备，红泥坡上还可再试一次续火。';
+  if (unlocked.size >= 5) return '五盏终局灯已全明。可在右侧任选节点重游，重温三日三夜的每一处伏笔。';
+  const [, , meng, zhou, xin, lin, hall] = [...code];
+  if (!unlocked.has('5')) {
+    if (meng === '2') return '灯谱提示：若对孟铎说实话（回廊或次日雪亭），第三夜山口或许有人左手拔剑断后。';
+    if (zhou === '2') return '灯谱提示：若在灯阁暗中护住周莹、叮嘱她避开净灵脉排查，后山便无后顾之忧。';
+    if (xin === '2') return '灯谱提示：若在第二夜摊出寒膏残封彻底交心，红泥坡上或许来得及以活火续引。';
+    return '灯谱提示：人手与交心皆已齐备，大殿选择闯向红泥坡，即可亲手点亮真结局《再点》。';
+  }
+  if (!unlocked.has('4')) {
+    if (lin === '2') return '灯谱提示：在第三日寒泉药庐用「霜引寒膏残封」与「旧簿缺页/周莹阵图」攻破林素心防，可获祖师《分引残卷》。';
+    if (hall === '2') return '灯谱提示：带着林素的《分引残卷》在大殿连环亮证全中，便能解锁群像结局《破局》。';
+    return '灯谱提示：条件齐备时，在大殿定局选择启用《分引残卷》，可迎战群像结局《破局》。';
+  }
+  if (!unlocked.has('3')) return '灯谱提示：大殿定局时以守灯人身份主动请命接下百年禁约，可走入孤勇宿命结局《长夜》。';
+  return '灯谱提示：可在下方六处节点回溯重走，点亮其余尚未触发的结局灯火。';
 }
 
 const { createElement: h, useState } = globalThis.__WEBGAL_UI_SDK__.react;
 
-const records = [
-  [
-    ['记下灯灭', '白纸黑字记在灯簿上，袖口蹭了墨。'],
-    ['拿油灯顶上', '灶间油灯怕风，窗缝里塞了一团旧布。'],
-  ],
-  [
-    ['诸灯安好', '师尊察觉异样，傍晚提前推开了灯阁门。'],
-    ['单独禀报', '入夜未至，师尊已堵在灯阁石阶下。'],
-    ['灭了一盏', '午时钟响，执事围楼索灯。'],
-  ],
-  [
-    ['告诉孟铎', '山口风雪里，他用左手拔剑挡下了师尊。'],
-    ['瞒着孟铎', '回廊尽头空无一人，孤身面对师尊威压。'],
-  ],
-  [
-    ['交灯交心', '「你今早还记得我怕辣，姜汤里多放了半勺糖。」'],
-    ['扣灯逼问', '灯架前争执，砚台摔碎，她残魂剧烈耗损。'],
-  ],
-  [
-    ['交出魂灯', '全山三百盏灯安然无恙，第三层第七格永远空了。'],
-    ['带灯闯山', '拉起她冰凉的手，冲向后山红泥坡。'],
-  ],
+const summaries = [
+  ['灯阁', v => v === '1' ? ['记下灯灭', '白纸黑字记进灯簿，袖口蹭了墨。'] : ['油灯顶上', '灶间油灯怕风，窗缝塞了一团旧布。']],
+  ['早课', v => [
+    ['诸灯安好', '第一夜师尊亲自坐镇魂灯阁。'],
+    ['单独禀报', '第一夜孤身入大殿与师尊心理交锋。'],
+    ['灭了一盏', '师尊看破灭灯却反常封山压钟三日。'],
+  ][Number(v) - 1]],
+  ['回廊', v => [
+    ['坦诚相告', '早早赢下孟铎信任，第三夜左手拔剑守山口。'],
+    ['一路隐瞒', '错失孟铎同盟，山口空无一人。'],
+    ['雪亭补救', '第二日冷亭摊牌，终换得孟铎回心转意。'],
+  ][Number(v) - 1]],
+  ['核灯', v => v === '1' ? ['暗护周莹', '点醒净灵之脉风险，替小师妹留住生路。'] : ['严厉支走', '把她推开，却令她毫无防备落入师尊算计。']],
+  ['药庐', v => v === '1' ? ['亮证攻心', '击穿林素三年心防，拿到《旧脉录》与《分引残卷》。'] : ['未能攻破', '林素冷硬闭口，错失祖师分引古法。']],
+  ['大殿', v => v === '1' ? ['连环问心', '当众戳破百年填阵酷规，动摇师尊四十年铁律。'] : ['威压难破', '证据未齐，大殿之上被师尊灵压逼入绝境。']],
 ];
-const locations = ['灯阁', '早课', '回廊', '摊牌', '风雪'];
+
 const lanterns = [
-  ['0', '熄灯'],
+  ['1', '熄灯'],
   ['2', '借火'],
-  ['1', '再点'],
+  ['3', '长夜'],
+  ['4', '破局'],
+  ['5', '再点'],
 ];
 
 export function Journal({ routes, onClose, onReplay }) {
@@ -84,25 +94,26 @@ export function Journal({ routes, onClose, onReplay }) {
   const end = endingOf(code);
   const lit = unlockedEndings([...readRoutes(), ...routes]);
   const hint = hintFor(code, lit);
-  return h('section', { className: 'journal journalFull', 'aria-label': '回望', 'data-route': code },
+  // 展示 6 处核心节点（对应 s9_end.txt 里的 6 个重回入口）
+  const picks = [code[0], code[1], code[2], code[3], code[5], code[6]];
+  return h('section', { className: 'journal journalFull journalFive', 'aria-label': '回望', 'data-route': code },
     h('img', { src: artUrl(end.art), alt: '' }),
     h('header', null,
-      h('small', null, end.num + '　·　' + (onReplay ? '完' : '灯 谱')),
+      h('small', null, end.num + '　·　' + (onReplay ? '完' : '五 灯 谱')),
       h('h2', null, end.title),
       h('p', null, end.quote),
-      h('div', { className: 'lanternRow', 'aria-label': '结局灯谱' },
+      h('div', { className: 'lanternRow lanternRowFive', 'aria-label': '五结局灯谱' },
         ...lanterns.map(([id, label]) => h('span', { key: id, className: lit.has(id) ? 'lit' : 'dim' },
           (lit.has(id) ? '● ' : '○ ') + label)),
-        h('em', null, lit.size + ' / 3'))),
-    h('div', { className: 'thread' },
-      ...[0, 1, 2, 3, 4].map(i => {
-        const pick = Number(code[i]);
-        const [action, effect] = records[i][pick - 1];
-        return h('article', { key: i },
-          h('h3', null, h('span', null, locations[i]), action),
+        h('em', null, lit.size + ' / 5'))),
+    h('div', { className: 'thread threadSix' },
+      ...summaries.map(([loc, fn], i) => {
+        const [action, effect] = fn(picks[i]);
+        return h('article', { key: loc },
+          h('h3', null, h('span', null, loc), action),
           h('p', null, effect),
           onReplay && h('button', {
-            type: 'button', 'aria-label': '重回' + locations[i],
+            type: 'button', 'aria-label': '重回' + loc,
             onClick: () => onReplay(i),
           }, '重回', h('i', { 'aria-hidden': true }, '›')));
       }),

@@ -1,293 +1,318 @@
-// 先运行 node scripts/preview.mjs，需要 Playwright 和 Chromium。
-// node scripts/check-browser.mjs 112 231 --shots   或   node scripts/check-browser.mjs --all
-import { execFileSync } from 'node:child_process';
+// 用真浏览器把整条路线走完，逐句核对台词、分支、玩法和结局。需要 Playwright 和 Chromium，见 docs/engine.md。
+// node scripts/check-browser.mjs                       五个结局各走一条（桌面）
+// node scripts/check-browser.mjs 11111115 --phone      手机横屏，触屏点击
+// node scripts/check-browser.mjs --all                 12 条代表路线
+// 可加：--save 存读档  --replay 六处重回（可只测几处：--replay=核灯,大殿）  --large 大字号  --shots 截图  --dev 测源文件而不是 dist/
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { paintings } from '../game/template/paintings.mjs';
 
-const { chromium, firefox, devices } = createRequire(import.meta.url)('playwright');
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require(process.env.PLAYWRIGHT_DIR || 'playwright');
 const args = process.argv.slice(2);
-const url = process.env.PLAY_URL || 'http://127.0.0.1:8420/';
-const script = fileURLToPath(new URL('./check-script.mjs', import.meta.url));
-const lines = JSON.parse(execFileSync(process.execPath, [script, '--json'], { encoding: 'utf8' }));
-const routes = args.includes('--all') ? Object.keys(lines) : args.filter(a => !a.startsWith('--'));
-if (!routes.length) routes.push('112', '231');
-const portable = url.endsWith('.html') && (url.startsWith('file:') || url.endsWith('/reader.html'));
-const gecko = args.includes('--firefox');
-const device = args.includes('--iphone') ? 'iPhone 13' : args.includes('--android') ? 'Pixel 5' : null;
-const touch = !!device;
-const shots = args.includes('--shots');
-const replay = args.includes('--replay');
-const save = args.includes('--save');
-const entryPoints = ['|我正往灯里添油', '|大殿里不生火。', '|散了课，孟铎'];
-const dir = '.downloads/shots/' + (portable ? 'reader-' : '') + (gecko ? 'firefox-' : '') + (device || 'desktop');
-if (shots) mkdirSync(dir, { recursive: true });
+const has = flag => args.includes(flag);
+const here = name => fileURLToPath(new URL(name, import.meta.url));
+const routes = new Map(JSON.parse(execFileSync(process.execPath, [here('./check-script.mjs'), '--json'],
+  { encoding: 'utf8', maxBuffer: 1 << 28 })).map(r => [r.route, r]));
+let wanted = has('--all') ? [...routes.keys()] : args.filter(a => !a.startsWith('--'));
+if (!wanted.length) wanted = ['1', '2', '3', '4', '5'].map(end => [...routes.keys()].find(r => r[7] === end));
+const phone = has('--phone');
+const replay = args.find(a => a.startsWith('--replay'))?.split('=');
+const dir = here('../.downloads/shots/' + (phone ? 'phone' : 'desktop'));
+mkdirSync(dir, { recursive: true });
+
+const REPLAYS = [['灯阁', 'ji'], ['早课', 'anhao'], ['回廊', 'gaosu'], ['核灯', 'zhou_warn'],
+  ['药庐', 'present_linsu_ok'], ['大殿', 'present_hall_ok']];
+const PROOF = {
+  药庐: ['霜引寒膏残封', '周莹朱砂圈阵图'],
+  大殿: ['旧簿缺页与暗褐药渍', '周莹朱砂圈阵图'],
+};
+const SAVE_AT = '往常我只消答四个字';
+const LEDGER = 'zcty2026:ledger:v2';
+const norm = s => s.replace(/\u00a0/g, ' ');
 
 function readScreen() {
-  const el = selector => document.querySelector(selector);
-  const text = selector => el(selector)?.textContent || '';
-  if (el('.journal')) return { route: el('.journal').dataset.route };
-  if (el('.compare')) return { activity: 'compare' };
-  if (el('.inspect')) return { activity: 'inspect' };
-  if (el('.decision')) return { activity: 'choice' };
+  const el = s => document.querySelector(s);
+  const count = s => document.querySelectorAll(s).length;
+  const out = [];
+  const stage = el('.journal, .presentStage, .resonateStage, .inspect, .compare, .decision');
+  if (stage) {
+    // 会滚动的证物列表除外，其余文字都必须留在画面里。
+    for (const node of stage.querySelectorAll('button, p, h2, h3, small, blockquote, .line, .inspectMsg, .echo')) {
+      if (node.closest('.presentGrid')) continue;
+      const r = node.getBoundingClientRect();
+      if (r.width && (r.left < -2 || r.top < -2 || r.right > innerWidth + 2 || r.bottom > innerHeight + 2)) {
+        out.push(node.textContent.slice(0, 20));
+      }
+    }
+  }
+  const left = el('.presentLeft')?.getBoundingClientRect();
+  for (const b of document.querySelectorAll('.presentLeft button')) {
+    if (b.getBoundingClientRect().bottom > left.bottom - 8) out.push(b.textContent + '（被面板裁掉）');
+  }
+  const label = stage?.getAttribute('aria-label') || '';
+  const common = { label, out };
+  if (el('.journal')) return { type: 'journal', route: el('.journal').dataset.route, ...common };
+  if (el('.presentStage')) {
+    return { type: 'present', second: /第二问/.test(el('.presentStep').textContent),
+      done: !!el('.presentSubmit.pass, .presentSubmit.fail'), ...common };
+  }
+  if (el('.resonateStage')) return { type: 'resonate', left: count('.resonateCard:not(.lit)'), ...common };
+  if (el('.inspectMulti')) return { type: 'spots', left: count('.point:not(.pointSeen)'), ...common };
+  if (el('.inspect')) return { type: 'inspect', ...common };
+  if (el('.compare')) return { type: 'compare', matched: !!el('.compare .line.matched'), ...common };
+  if (el('.decision')) {
+    return { type: 'decision', ready: !el('.decisionLine:disabled'), count: count('.decisionLine'), ...common };
+  }
+  const intro = el('#introContainer');
+  if (intro && getComputedStyle(intro).display !== 'none' && intro.textContent.trim()) {
+    const bar = el('.BottomControlPanel_main')?.getBoundingClientRect();
+    for (const line of intro.querySelectorAll(':scope > div > div > div')) {
+      const r = line.getBoundingClientRect();
+      if (r.left < 0 || r.right > innerWidth || r.bottom > (bar?.height ? bar.top : innerHeight)) out.push(line.textContent.slice(0, 20));
+    }
+    return { type: 'intro', label: '幕间题词', out };
+  }
   const box = el('.TextBox_text');
-  if (!box?.textContent) return {};
-  const end = box.offsetTop + box.offsetHeight + box.offsetParent.offsetTop;
-  return { line: text('.TextBox_showName') + '|' + box.textContent, end };
+  if (!box?.textContent) return { type: 'blank' };
+  const range = document.createRange();
+  range.selectNodeContents(box);
+  const text = range.getBoundingClientRect();
+  const bar = el('.BottomControlPanel_main')?.getBoundingClientRect();
+  return { type: 'line', line: (el('.TextBox_showName')?.textContent || '') + '|' + box.textContent,
+    over: Math.round(Math.max(text.bottom - (bar?.height ? bar.top : innerHeight),
+      el('.TextBox_Background').getBoundingClientRect().top - text.top)) };
 }
 
-async function run(browser, route) {
-  assert(lines[route], '未知路线 ' + route);
-  const settings = device ? devices[device] : {};
-  const viewport = touch ? { width: settings.viewport.height, height: settings.viewport.width }
-    : { width: 1280, height: 720 };
-  if (args.includes('--portrait')) [viewport.width, viewport.height] = [viewport.height, viewport.width];
-  const context = await browser.newContext({ ...settings, locale: 'zh-CN', viewport, deviceScaleFactor: 1 });
-  const errors = [];
-  if (url.startsWith('file:')) {
-    // 本地试玩不得请求其他文件、脚本或任何联网资源。
-    context.on('request', r => {
-      if (r.url() !== new URL(url).href && !/^(blob|data):/.test(r.url())) errors.push('额外请求 ' + r.url().slice(0, 200));
-    });
-  }
+async function run(browser, url, code) {
+  const route = routes.get(code);
+  assert(route, '没有这条代表路线：' + code + '。可选 ' + [...routes.keys()].join(' '));
+  const settings = phone
+    ? { ...devices['Pixel 5'], viewport: { width: 851, height: 393 } }
+    : { viewport: { width: 1280, height: 720 } };
+  const context = await browser.newContext({ ...settings, locale: 'zh-CN' });
   context.setDefaultTimeout(20000);
-  context.on('page', current => {
-    current.on('pageerror', e => errors.push(e.message));
-    current.on('dialog', dialog => dialog.accept());
-  });
-  context.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
-  let page = await context.newPage();
-  const hit = async target => touch ? target.tap() : target.click();
-  const button = name => page.getByRole('button', { name, exact: true });
-  const shot = async name => {
-    if (!shots) return;
-    await page.waitForTimeout(1650);
-    await page.screenshot({ path: dir + '/' + route + '-' + name + '.jpg', quality: 93 });
+  const errors = new Set(), layout = new Set();
+  context.on('response', r => { if (r.status() >= 400) errors.add(r.status() + ' ' + r.url()); });
+  const watch = page => {
+    page.on('pageerror', e => errors.add('脚本报错：' + e.message));
+    page.on('dialog', d => d.accept());
+    return page;
   };
-
-  const history = [];
-  let restored = false;
-  const restore = async line => {
-    // 特意在有父场景、且第一步选择已生效的子场景内存档。
-    const slot = () => page.locator('.slot[data-slot="8"]');
-    const fontSize = () => page.locator('.TextBox_text').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-    const normal = await fontSize();
-    await hit(page.locator('[data-action="options"]'));
-    await hit(button('大'));
-    await hit(button('返回'));
-    assert(await fontSize() > normal, '大字号未生效');
-    await hit(page.locator('[data-action="save"]'));
-    await hit(page.locator('.book').getByRole('button', { name: '下一页' }));
-    await hit(slot());
-    await slot().locator('.previewLine').waitFor();
-    await shot('save');
-    await hit(slot());
-    const dialog = page.locator('.GlobalDialog_main');
-    await dialog.waitFor();
-    await shot('overwrite');
-    await hit(dialog.locator('.GlobalDialog_button').last());
-    await dialog.waitFor({ state: 'hidden' });
-    await page.close();
-    page = await context.newPage();
+  let page = watch(await context.newPage());
+  const hit = target => phone ? target.tap() : target.click();
+  const button = name => page.getByRole('button', { name, exact: true });
+  const shot = async (name, wait = 700) => {
+    if (!has('--shots')) return;
+    await page.waitForTimeout(wait);
+    await page.screenshot({ path: `${dir}/${code}-${name}.jpg`, quality: 88, type: 'jpeg' });
+  };
+  const ledger = () => page.evaluate(key => {
+    const saved = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || '{}');
+    return { time: saved.time, clues: saved.clues || [] };
+  }, LEDGER);
+  const slot = () => page.locator('.slot[data-slot="8"]');
+  const openSlot = async line => {
     await page.goto(url);
     await hit(page.locator('.front').getByRole('button', { name: '读档' }));
     await slot().locator('.previewLine').waitFor();
-    await shot('load');
     await hit(slot());
-    await page.locator('.TextBox_text').filter({ hasText: line.slice(1) }).waitFor();
-    assert.equal((await page.evaluate(readScreen)).line, line, '读档后的文字不符');
-    assert(await fontSize() > normal, '字号没有随浏览器保存');
-    restored = true;
-    console.log(route, '第八格存档、取消覆盖、关页重开、读档和字号保存通过');
+    await page.waitForFunction(t => document.querySelector('.TextBox_text')?.textContent.includes(t), line);
   };
-  const walk = async entry => {
-    let position = lines[route].findIndex(line => line.startsWith(entryPoints[entry]));
-    assert(position >= 0, '找不到场景开头');
-    let choices = entry, checked = 0, compared = 0, idle = 0;
-    await page.locator('.TextBox_text').filter({ hasText: lines[route][position].slice(1) }).first().waitFor();
-    const picks = [...route].map(Number);
+
+  let saved;
+  const save = async () => {
+    saved = await ledger();
+    await hit(page.locator('[data-action="save"]'));
+    // 引擎开菜单时会异步读一次旧设置，偶尔把页码盖回第 1 页，和玩家一样再点一次。
+    for (let i = 0; i < 3 && !await slot().count(); i++) {
+      await hit(page.locator('.book').getByRole('button', { name: '下一页' }));
+      await page.waitForTimeout(500);
+    }
+    await hit(slot());
+    await slot().locator('.previewLine').waitFor();
+    await shot('save');
+    await page.close();
+    page = watch(await context.newPage());
+    await openSlot(SAVE_AT);
+  };
+
+  // stopAt：走到灯簿换了时辰就停，用来核对读旧档后的灯簿。
+  const walk = async (from, pick, stopAt) => {
+    let at = from, idle = 0, intros = -1;
+    const seen = new Set();
     for (;;) {
-      const state = await page.evaluate(readScreen);
-      if (state.route) {
-        assert.equal(state.route, route);
-        assert.equal(position, lines[route].length, '结尾漏句');
-        assert.deepEqual([checked, compared, choices], [entry === 0 ? 1 : 0, 1, 3]);
-        await shot('end');
-        console.log(route, device || '桌面', entry === 0 ? '完整走通' : '重走' + ['灯阁', '早课', '回廊'][entry],
-          position + ' 句，查验和选择正确');
-        return;
+      const s = await page.evaluate(readScreen);
+      for (const text of s.out || []) layout.add(`${s.label}：「${text}」超出画面`);
+      if (++idle > 300) throw Error(`停在第 ${at} 句之后：${JSON.stringify(s)}，应为 ${route.said[at]}`);
+      if (s.type !== 'line' && s.type !== 'blank' && s.type !== 'intro' && !seen.has(s.label + s.second)) {
+        seen.add(s.label + s.second);
+        await shot(`${String(at).padStart(3, '0')}-${s.type}`);
       }
-      if (++idle > 80) throw Error('推进停住：' + JSON.stringify(state));
-      if (state.activity === 'inspect') {
-        checked++;
-        if (picks[0] === 1) {
-          await hit(button('查看窗闩'));
-          await shot('oil');
-          await hit(button('查看灯盏'));
-        } else await hit(button('略过查验'));
-      } else if (state.activity === 'compare') {
-        compared++;
-        if (picks[2] === 1) {
-          for (const name of ['指尖', '鬓边', '裙摆']) await hit(button(name));
-          await shot('compare');
-          await hit(button('对上了，听他怎么说'));
-        } else await hit(button('略过对照'));
-      } else if (state.activity === 'choice') {
-        await shot('choice-' + choices);
-        await hit(page.locator('.decisionLine').nth(picks[choices++] - 1));
-      } else {
-        if (state.line && state.line !== lines[route][position - 1]) {
-          assert.equal(state.line, lines[route][position], route + ' 第 ' + (position + 1) + ' 句');
-          assert(state.end < 1338, '对白与底栏重叠：' + state.line + ' y=' + state.end);
-          if (/背后暗了|提着灯笼|站在风口|烫吗|裙摆上沾|大殿里|昨夜，诸灯|凑到我耳边|那团布|蹭着一点|洇成了一团|堵住我|他的靴子|缩回袖子|伸不直|哪盏是我的|鼓起腮帮子|两寸远的火苗|还有谁看过|还怕风|真的吹不灭/.test(state.line)) {
-            await shot('line-' + (position + 1));
-          }
-          if (save && !restored && state.line.includes('往常我只消答四个字')) {
-            await restore(state.line);
-          }
-          position++;
+      if (s.type === 'journal') {
+        assert.equal(s.route, code, '路线码');
+        assert.equal(at, route.said.length, '结尾漏句，应为 ' + route.said[at]);
+        assert.equal(pick, route.picks.length, '还有没走到的选择');
+        return { at, seen: seen.size, intros };
+      }
+      if (s.type === 'line') {
+        const line = norm(s.line);
+        if (line !== norm(route.said[at - 1] ?? '')) {
+          assert.equal(line, norm(route.said[at] ?? '（应当已经结束）'), `第 ${at + 1} 句`);
+          if (s.over > 0) layout.add(`对白超出文字框 ${s.over}px：${line.slice(0, 24)}`);
+          if (line.length > 95) await shot(`${String(at).padStart(3, '0')}-long`, 5000);
+          at++;
           idle = 0;
+          if (stopAt && (await ledger()).time !== stopAt) return { at };
+          if (has('--save') && !saved && line.includes(SAVE_AT)) await save();
         }
-        const x = viewport.width / 2, y = viewport.height / 2;
-        if (touch) await page.touchscreen.tap(x, y);
-        else await page.mouse.click(x, y);
+      } else if (s.type === 'intro') {
+        if (intros !== at) {
+          intros = at;
+          await shot(`${String(at).padStart(3, '0')}-intro`, await page.locator('#introContainer > div > div > div').count() * 2100);
+        }
+      } else if (s.type === 'inspect') {
+        await hit(page.locator('.inspect .point'));
+      } else if (s.type === 'spots') {
+        await hit(s.left ? page.locator('.point:not(.pointSeen)').first() : page.locator('.inspect .skip'));
+      } else if (s.type === 'compare') {
+        if (!s.matched) {
+          for (const item of await page.locator('.compare figcaption button').all()) {
+            await hit(item);
+            if ((await page.evaluate(readScreen)).matched) break;
+          }
+        }
+        assert((await page.evaluate(readScreen)).matched, s.label + '找不到对得上的一处');
+        await hit(page.locator('.compare .leave'));
+      } else if (s.type === 'resonate') {
+        await hit(s.left ? page.locator('.resonateCard:not(.lit)').first() : page.locator('.resonateStage .leave'));
+      } else if (s.type === 'present') {
+        const where = s.label.includes('药庐') ? '药庐' : '大殿';
+        if (s.done) {
+          await shot(where + '-done', 300);
+          await hit(page.locator('.presentSubmit'));
+          pick++;
+        } else if (route.picks[pick].n === 1 && code[0] === '1') {
+          await hit(page.locator('.presentSkip'));
+          pick++;
+        } else {
+          // 该失败的路线：头一问答对，第二问连错两次。
+          const proof = s.second && route.picks[pick].n === 1 ? '两寸不动的火苗' : PROOF[where][s.second ? 1 : 0];
+          await hit(page.locator('.presentCard', { hasText: proof }).first());
+          await hit(page.locator('.presentSubmit'));
+        }
+      } else if (s.type === 'decision') {
+        if (s.ready) {
+          assert.equal(s.count, route.picks[pick].count, route.picks[pick].label + ' 的选项数');
+          const choice = page.locator('.decisionLine').nth(route.picks[pick].n);
+          assert.equal(norm(await choice.locator('.decisionText').textContent()), norm(route.picks[pick].text));
+          await hit(choice);
+          pick++;
+        }
       }
-      await page.waitForTimeout(portable ? 15 : 65);
+      if (['line', 'intro', 'blank'].includes(s.type)) {
+        const { width, height } = page.viewportSize();
+        if (phone) await page.touchscreen.tap(width / 2, height * .4);
+        else await page.mouse.click(width / 2, height * .4);
+      } else idle = Math.min(idle, 200);
+      await page.waitForTimeout(s.type === 'line' ? 15 : 90);
     }
   };
-  const openArt = async () => {
-    await hit(button('此行画卷'));
-    const art = paintings(route);
-    assert.deepEqual(await page.locator('.plates button').evaluateAll(items => items.map(el => el.dataset.art)),
-      art.map(([id]) => id), '画卷里有未走过的分支');
-    await shot('gallery');
-    await hit(button(art.at(-1)[1]));
-    await hit(button('下一幅'));
-    assert.equal(await page.locator('.painting img').getAttribute('alt'), art[0][1]);
-    await hit(button('上一幅'));
-    await hit(button('隐藏画卷操作'));
-    assert.equal(await page.locator('.painting img').getAttribute('alt'), art.at(-1)[1]);
-    await shot('painting');
-    await hit(button('显示画卷操作'));
-    await hit(button('返回画卷'));
-    await hit(button('返回回望'));
-  };
+
   try {
     await page.goto(url);
-    await page.locator('.begin').waitFor();
+    await button('开始守灯').waitFor();
     await shot('title');
     await hit(button('开始守灯'));
-    await walk(0);
-    history.push(route);
-    if (save) assert(restored, '没有执行存读档检查');
+    if (has('--large')) {
+      await page.locator('.TextBox_text').waitFor();
+      await hit(page.locator('[data-action="options"]'));
+      await hit(button('大'));
+      await hit(button('返回'));
+    }
+    const whole = await walk(0, 0);
+    console.log(`${code} ${phone ? '手机横屏' : '桌面'}：${whole.at} 句逐句一致，结局正确`);
+
     if (replay) {
-      for (const entry of [2, 1, 0]) {
-        const picks = [...route].map(Number);
-        picks[entry] = picks[entry] % [2, 3, 2][entry] + 1;
-        route = picks.join('');
-        await hit(button('重回' + ['灯阁', '早课', '回廊'][entry]));
-        await walk(entry);
-        history.unshift(route);
+      for (const [place, label] of REPLAYS) {
+        if (replay[1] && !replay[1].split(',').includes(place)) continue;
+        await hit(button('重回' + place));
+        await page.locator('.journal').waitFor({ state: 'detached' });
+        let at = -1;
+        for (let i = 0; at < 0 && i < 80; i++) {
+          const s = await page.evaluate(readScreen);
+          if (s.type === 'line') at = route.said.findIndex(l => norm(l) === norm(s.line));
+          else await page.waitForTimeout(100);
+        }
+        assert(at >= 0, '重回' + place + '后没有找到开头');
+        await walk(at, route.picks.findIndex(p => p.label === label));
+        console.log(`  重回${place}：从第 ${at + 1} 句走到同一结局`);
       }
     }
-    await openArt();
+
+    await hit(button('此行画卷'));
+    const art = await page.locator('.plates button').evaluateAll(all => all.map(el => el.dataset.art));
+    assert.deepEqual(art, paintings(code).map(([id]) => id), '画卷');
+    await shot('gallery');
+    await hit(button('返回回望'));
     await hit(button('返回标题'));
-    await hit(button('回望'));
-    for (const [i, code] of history.entries()) {
-      if (i) await hit(button('下一页'));
-      assert.equal(await page.locator('.journal').getAttribute('data-route'), code);
+    await button('开始守灯').waitFor();
+
+    if (has('--save')) {
+      assert(saved, '没有走到存档的那一句');
+      const later = await ledger();
+      await openSlot(SAVE_AT);
+      const at = route.said.findIndex(l => l.includes(SAVE_AT)) + 1;
+      await walk(at, route.picks.findIndex(p => p.label === 'anhao'), later.time);
+      const now = await ledger();
+      assert(now.clues.length < later.clues.length && now.clues.length <= saved.clues.length + 2,
+        `读旧档后灯簿没有收起：存档时 ${saved.clues.length}，通关时 ${later.clues.length}，现在 ${now.clues.length}`);
+      console.log(`  第八格存档、关页重开、读档通过；灯簿由 ${later.clues.length} 条收回 ${now.clues.length} 条`);
     }
-    await hit(button('返回标题'));
-    await page.locator('.begin').waitFor();
-    assert.deepEqual(errors, []);
-    console.log('画卷、回望一致，未发现资源或页面错误。');
   } catch (error) {
-    mkdirSync(dir, { recursive: true });
-    await page.screenshot({ path: dir + '/' + route + '-error.jpg' });
-    console.error('运行错误', errors, await page.evaluate(() => {
-      const rect = document.querySelector('#root')?.getBoundingClientRect();
-      return { stage: rect?.toJSON(), top: document.body.scrollTop, left: document.body.scrollLeft,
-        hit: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.className };
-    }));
+    await page.screenshot({ path: `${dir}/${code}-error.jpg`, type: 'jpeg' }).catch(() => {});
+    error.message = `${code}：${error.message}`;
     throw error;
   } finally {
     await context.close();
+    for (const text of errors) console.log('  资源或脚本错误：' + text);
+    for (const text of layout) console.log('  排版：' + text);
   }
+  return errors.size + layout.size;
 }
 
-// 额外核对文件版。用同一份临时进度交替执行回看、改选、重新开始。
-async function controls(browser) {
-  assert(portable, '--controls 只用于单文件版');
-  const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce' });
-  const action = id => page.locator('[data-action="' + id + '"]');
-  const button = name => page.getByRole('button', { name, exact: true });
-  const text = () => page.locator('.TextBox_text').textContent();
-  try {
-    await page.goto(url);
-    await button('开始守灯').click();
-    const first = await text();
-    await action('toggle-textbox').click();
-    await page.locator('.TextBox_text').waitFor({ state: 'hidden' });
-    await button('显示对白').click();
-    assert.equal(await text(), first);
-    await page.keyboard.press('ArrowRight');
-    await action('backlog').click();
-    const entries = page.locator('.rewind > div > button');
-    assert.equal(await entries.count(), 2);
-    await entries.first().click();
-    assert.equal(await text(), first);
-    await action('fast').click();
-    await page.locator('.TextBox_text').filter({ hasText: '先看窗' }).waitFor();
-    assert(await action('fast').isDisabled(), '跳过了未读的句子');
-    await action('options').click();
-    await button('圆体').click();
-    await button('播放').click();
-    await button('全部').click();
-    await page.getByLabel('自动播放速度').press('End');
-    await page.keyboard.press('Escape');
-    assert.match(await page.locator('.TextBox_Container').evaluate(el => getComputedStyle(el).fontFamily), /圆体/);
-    await action('auto').click();
-    await button('查看窗闩').click();
-    await button('查看灯盏').click();
-    assert.equal(await action('auto').getAttribute('aria-pressed'), 'false');
-    await action('fast').click();
-    await page.locator('.decision').waitFor();
-    await action('save').click();
-    const slot = page.locator('.slot[data-slot="1"]');
-    await slot.click();
-    await slot.click();
-    await button('覆盖').click();
-    await button('返回').click();
-    await page.locator('.decisionLine').nth(1).click();
-    const result = await text();
-    await page.reload();
-    await button('继续守灯').click();
-    assert.equal(await text(), result);
-    await action('load').click();
-    await slot.click();
-    await page.locator('.decisionLine').first().click();
-    assert.match(await text(), /寅时三刻/);
-    await action('backlog').click();
-    assert.doesNotMatch(await page.locator('.rewind').textContent(), /灶间/);
-    await page.keyboard.press('Escape');
-    await action('title').click();
-    await button('重来').click();
-    assert.equal(await text(), first);
-    console.log('隐藏、回想、自动、快进、选项页存读档、继续与重来通过。');
-  } finally {
-    await page.close();
-  }
-}
-
-const browser = gecko ? await firefox.launch() : await chromium.launch({
-  executablePath: process.env.CHROME_BIN || undefined,
-  args: ['--enable-unsafe-swiftshader'],
-});
+const port = Number(process.env.PORT) || 8431;
+const url = process.env.PLAY_URL || `http://127.0.0.1:${port}/`;
+const server = !process.env.PLAY_URL && spawn(process.execPath,
+  [here('./preview.mjs'), ...(has('--dev') ? [] : ['--dist'])],
+  { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
+let browser, problems = 0;
 try {
-  if (args.includes('--controls')) await controls(browser);
-  for (const route of routes) await run(browser, route);
+  if (server) {
+    await new Promise((ok, fail) => {
+      server.stdout.once('data', ok);
+      server.once('exit', () => fail(Error('预览没有启动')));
+    });
+  }
+  browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--enable-unsafe-swiftshader'] });
+  // 几条路线同时走，各用各的浏览器存储。
+  const queue = [...wanted];
+  await Promise.all(Array.from({ length: Number(process.env.JOBS) || 5 }, async () => {
+    for (let code; (code = queue.shift());) {
+      try {
+        problems += await run(browser, url, code);
+      } catch (error) {
+        problems++;
+        console.error('失败 ' + error.message);
+      }
+    }
+  }));
 } finally {
-  await browser.close();
+  await browser?.close();
+  server?.kill?.();
 }
+console.log(problems ? `发现 ${problems} 处问题` : '全部通过，没有资源、脚本或排版问题');
+process.exitCode = problems ? 1 : 0;
