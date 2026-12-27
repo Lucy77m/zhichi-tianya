@@ -8,7 +8,7 @@
 | --- | --- |
 | 电脑试玩 | 双击 `开始试玩.cmd`，或用 Node.js 运行 `node scripts/preview.mjs` 后打开 http://localhost:8420 |
 | 手机试玩 | 在电脑上双击 `手机试玩.cmd`，手机连同一 Wi-Fi，用浏览器打开窗口列出的地址 |
-| 对稿 | `node scripts/check-script.mjs`，最后要显示全部走法都能到结局、对稿全部在脚本里 |
+| 检查剧本 | `node scripts/check-script.mjs`，最后要显示全部走法都能到结局 |
 | 浏览器复查 | `node scripts/check-browser.mjs`，五个结局各走一遍，用法见「验证」 |
 | 看引擎示例 | `node scripts/preview.mjs --demo`，需保留下面提到的原件 |
 
@@ -30,14 +30,15 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 ## 从剧本到画面
 
-- `docs/opening-draft.md` 和 `docs/act1-draft.md`～`act4-draft.md` 是逐句校对用的原稿，故事设定见 `docs/story.md`。改字先改稿，再改 WebGAL 脚本。每句用英文冒号和分号界定，旁白省略人名。语法见 [WebGAL 文档](https://docs.openwebgal.com)。
-- 全剧 26 场。开头是 `start.txt`、`s2`～`s5`，其后按幕命名：`a1_`、`a2_`、`a3_`、`a4_`，五个结局是 `a4_e1`～`a4_e5`，回望在 `s9_end.txt`。`s6_duizhi`、`s7_*`、`s8_hongni` 是旧的三结局尾段，现在没有路线会走到。
-- 路线码共 8 位，依次是 `deng da meng zhou xin lin hall end`，`end` 的 1～5 对应熄灯、借火、长夜、破局、再点。`tan`、`meng_ally`、`path` 只在剧中使用，不进路线码。`meng=3` 表示第二日雪亭补救坦白。
+- **`game/scene/` 是唯一底稿**，改字直接改这里，再运行 `node scripts/export-script.mjs` 更新可通读的 `docs/script.md`。只有开场五场另有用户确认过的 `docs/opening-draft.md`，改开场要两边一起改。每句用英文冒号和分号界定，旁白省略人名。语法见 [WebGAL 文档](https://docs.openwebgal.com)。
+- 场景文件：开头是 `start.txt`、`s2`～`s5`，其后按幕命名：`a1_`、`a2_`、`a3_`、`a4_`，五个结局是 `a4_e1`～`a4_e5`，回望在 `s9_end.txt`。先后次序见 `scripts/export-script.mjs` 的 `ORDER`。
+- 路线码共 10 位，依次是 `deng da meng tan zhou xian xin lin hall end`，`end` 的 1～5 对应熄灯、借火、长夜、破局、再点。`tang`、`zhao`、`meng_ally`、`can_break`、`ways`、`path` 只在剧中使用，不进路线码。`meng=3` 表示第二日雪亭才说实话。
+- 两场对质在 `choose/watch/activities.js` 的 `TRIALS`：每一问认哪些证物、答错怎么回话都在里面，不给玩家提示。能出示的证物由选项文案里的路线码推出，不依赖浏览器里存的灯簿。
 - 切图带 `-next`，避免多点一次。片名页和幕间卡显式指定 `black.svg`。查验和对照都可略过。从回望重走时，保留此前的决定。
 - `game/template/screens/title/watch`、`choose/watch` 分别管封面和互动。正文使用修改后的 `textbox/black`，显示裙摆或靴子时把旁白移到画面上方。底栏取消无配音可回放的按钮。
 - 设置页使用 `options/watch`。三档字号、三种字体、底色和播放参数走原有设置接口。存读档界面 `slots.js` 按六格一页排版，按原始槽位号读写，仍由 WebGAL 处理覆盖确认、导出和导入。存档管理中的操作只管理引擎数据。
-- `game/template/journal.js` 把读完的路线码记到本站浏览器的 `zcty2026:routes:v3`，同一组合只保留最新一条。WebGAL 自己保存游戏进度。换域名、浏览器或清站点数据会影响读取。
-- `game/template/ledger.js` 是随身灯簿，共 22 条疑点、6 人人物志。它按台词触发，存在浏览器里，不随 WebGAL 存档走；每换一个时辰按剧情时间对一次账，读旧档或重回时收起以后才知道的线索。改动被匹配的台词时，要同步改这里的规则。
+- `game/template/journal.js` 把读完的路线码记到本站浏览器的 `zcty2026:routes:v4`，同一组合只保留最新一条。WebGAL 自己保存游戏进度。换域名、浏览器或清站点数据会影响读取。
+- `game/template/ledger.js` 是随身灯簿，记疑点和 6 人人物志。它按台词触发，存在浏览器里，不随 WebGAL 存档走；每换一个时辰按剧情时间对一次账，读旧档或重回时收起以后才知道的线索。改动被匹配的台词时，要同步改这里的规则。`cues.js` 的配乐、音效、时辰卡也按台词触发，同样要对。
 - 文字框高度固定。大字号下放不下的长句由 `textbox/black/index.js` 的 `fitSize` 单独缩小。
 - `paintings.mjs` 决定这一趟能看到的画卷，`gallery.js` 负责查看、翻页、无字赏画。每条路线的画卷顺序和实际切过的图都要一致。
 
@@ -55,23 +56,23 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 ## 验证
 
-`check-script.mjs` 解析真实脚本，穷举全部走法（现为 1872 条），核对这些事：每条都能到结局，没有看不到的句子，开场和四幕定稿逐句都在脚本里，画卷和实际切过的图一致，灯簿的时辰不倒退、不提前剧透，六处重回之后和直接走过来结果相同。有意与定稿不同的句子列在脚本开头的 `KNOWN`。
+`check-script.mjs` 解析真实脚本，穷举全部走法（现为 12672 条），核对这些事：每条都能到结局，没有看不到的句子，开场定稿逐句都在脚本里，画卷和实际切过的图一致，灯簿的时辰不倒退、不提前剧透，每条路线在两场对质里都拿得出答案，七处重回之后和直接走过来结果相同，`docs/script.md` 是最新的。约需半分钟。
 
 `check-browser.mjs` 用真浏览器从头点到结局，逐句核对台词、选项、玩法、结局、画卷、资源错误和文字是否溢出。它自己启动 `dist/` 的预览，所以先运行 `npm run package`。
 
 | 参数 | 作用 |
 | --- | --- |
 | 不带参数 | 五个结局各走一条 |
-| `11111115` 这样的路线码 | 只走这条，须是代表路线之一 |
-| `--all` | 12 条代表路线 |
+| `1111111115` 这样的路线码 | 只走这条，须是代表路线之一 |
+| `--all` | 全部 14 条代表路线 |
 | `--phone` | 手机横屏，触屏点击 |
 | `--large` | 大字号 |
 | `--save` | 第八格存档、关页重开、读档，再核对灯簿收回 |
-| `--replay` 或 `--replay=核灯,大殿` | 从回望重走六处或其中几处 |
+| `--replay` 或 `--replay=核灯,大殿` | 从回望重走七处或其中几处 |
 | `--shots` | 截图到 `.downloads/shots/` |
 | `--dev` | 测源文件，不用先打包 |
 
-需要 Playwright 和 Chromium。不在默认位置时，用环境变量 `PLAYWRIGHT_DIR` 指定模块目录，`CHROME_BIN` 指定浏览器；`PORT` 改端口，`JOBS` 改同时走几条，默认 5。这些结果只说明程序按稿演出。真机、Safari 和真人盲测须另行记录。
+需要 Playwright 和 Chromium。不在默认位置时，用环境变量 `PLAYWRIGHT_DIR` 指定模块目录，`CHROME_BIN` 指定浏览器；`PORT` 改端口，`JOBS` 改同时走几条，默认 5。一条路线约需 2～3 分钟；分几组同时跑时，先用 `node scripts/check-script.mjs --json` 导出一份路线，用 `ROUTES` 指给它们共用。这些结果只说明程序按稿演出。真机、Safari 和真人盲测须另行记录。
 
 ## 发行目录
 

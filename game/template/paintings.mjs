@@ -1,6 +1,7 @@
-// 每幅画只在首次出现时收进这一次的画卷（支持 2.5 小时完全版 8 位路线码）。
+// 每幅画只在首次出现时收进这一次的画卷。顺序和剧中切图一致，check-script.mjs 会核对。
 export function paintings(code) {
-  const [deng, da, meng, , , lin, hall, end] = [...code];
+  const [deng, da, meng, tan, zhou, xian, xin, lin, hall, end] = [...code];
+  const ally = meng !== '2';
   const list = [
     ['lotus', '添油'],
     ['embers', '灯灭'],
@@ -18,34 +19,35 @@ export function paintings(code) {
     ['visitor', '来客'],
     ...(deng === '1' ? [['candle', '念簿'], ['question', '何安']]
       : [['lamp', '灶间的灯'], ['still', '一动不动'], ['smile', '回眸']]),
-    ['zhouying_door', '封山雪讯'],
-    ...(da === '3' ? [['cold', '第七盏'], ['master_confront', '压钟三日']] : []),
-    // 寒纹可能在第一日午后或第二夜看见（tan 不进路线码），统一收在这里。
-    ['frost_wrist', '寒纹漫臂'],
-    ['torn_ledger', '旧簿撕页'],
-    ['linsu_apothecary', '寒泉药庐'],
-    ['red_mud_slope', '后山红泥'],
-    ['no_shadow_snow', '日光无影'],
-    ['rain_duel', '春雨旧怨'],
-    ['master_confront', '大殿问心'],
-    ...(lin === '1' && hall === '1' ? [['hall_confront', '大殿拍卷']] : []),
+    ['zhouying_door', '封山'],
+    ...(da === '3' ? [['cold', '第七盏'], ['master_confront', '不敲钟']] : []),
+    ...(tan === '1' ? [['frost_wrist', '没有脉']] : []),
+    ['torn_ledger', '旧灯簿'],
+    ...(xian === '1' ? [['linsu_apothecary', '寒泉药庐']]
+      : [['red_mud_slope', '红泥坡'], ['linsu_apothecary', '寒泉药庐']]),
+    ...(xin === '1' ? [['frost_wrist', '开门']] : []),
+    ['no_shadow_snow', '晴'],
+    ['rain_duel', '那一剑'],
+    ['master_confront', '裁页的人'],
+    ...(lin === '1' && hall === '1' ? [['hall_confront', '一个一个念']] : []),
   ];
   if (end === '1') {
-    list.push(['empty_shelf', '空盏上元']);
+    list.push(['empty_shelf', '空格子']);
   } else if (end === '3') {
-    list.push(['snow_ashes', '代灯立约'], ['long_night', '长夜守灯']);
+    list.push(['snow_ashes', '往山下去'], ['long_night', '诸灯安好']);
   } else if (end === '4') {
-    list.push(['left_sword', '并肩登崖'], ['two_drops', '两滴余油'], ['break_array', '分引破阵'], ['reunion_pine', '山外明灯']);
+    list.push(['red_mud_slope', '红泥坡'], ['break_array', '三百盏灯'], ['ink', '补上的几页'],
+      ['cold', '敲钟'], ['lantern_market', '多看两盏']);
   } else {
-    if (meng !== '2') list.push(['left_sword', '左手雪剑']);
-    list.push(['fading_spirit', '透明残魂'], ['two_drops', '两滴余油']);
+    if (deng === '1') list.push(['cold', '第七盏']);
+    if (ally) list.push(['left_sword', '过年好']);
+    list.push(['red_mud_slope', '红泥坡'], ['fading_spirit', '差一个时辰'], ['two_drops', '两滴油']);
     if (end === '5') {
-      list.push(['relight_flame', '活火再点'], ['reunion_pine', '松下重逢']);
+      list.push(['relight_flame', '再点'], ['reunion_pine', '是许照']);
     } else {
-      list.push(['snow_ashes', '残魂散雪'], ['lantern_market', '灯市独行']);
+      list.push(['snow_ashes', '交岁'], ['lantern_market', '山下的灯']);
     }
   }
-  // 首次出现去重
   const seen = new Set();
   return list.filter(([id]) => (seen.has(id) ? false : (seen.add(id), true)));
 }

@@ -28,7 +28,7 @@
 ## 4. 常用命令与验收方式
 
 - 预览：`node scripts/preview.mjs`，打开 http://localhost:8420（用户双击 `开始试玩.cmd`）。
-- 改过剧情脚本后运行 `node scripts/check-script.mjs`：全部走法都要到结局，并和 `docs/opening-draft.md`、`docs/act1-draft.md`～`act4-draft.md` 一致。
+- 改过剧情脚本后运行 `node scripts/check-script.mjs`：全部走法都要到结局，开场要和 `docs/opening-draft.md` 一致。运行前先执行 `node scripts/export-script.mjs`，更新可通读的全剧本 `docs/script.md`。
 - 改过界面或准备打包时，再跑真浏览器检查，用法见 `docs/engine.md` 的「验证」。
 - 下载、安装和大文件放 D 盘或 E 盘，不放 C 盘。
 - 验收标准见 `plans/SPEC.md`。

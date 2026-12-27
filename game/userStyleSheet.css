@@ -805,10 +805,10 @@
   font-size: 34px;
 }
 .journalFive .lanternRowFive span { padding: 8px 20px; }
-.journalFive .threadSix { top: 64px; }
-.journalFive .threadSix article { padding: 18px 0 20px; }
-.journalFive .threadSix h3 { font-size: 44px; margin: 0 0 4px; }
-.journalFive .threadSix h3 span { font-size: 36px; margin-right: 24px; padding-right: 20px; }
-.journalFive .threadSix article p { font-size: 34px; max-width: 960px; }
-.journalFive .threadSix article button { top: 14px; right: -24px; font-size: 38px; padding: 14px 28px; }
-.journalFive .threadSix .echo { font-size: 34px; margin-top: 14px; padding: 16px 24px; }
+.journalFive .threadSeven { top: 52px; }
+.journalFive .threadSeven article { padding: 11px 0 13px; }
+.journalFive .threadSeven h3 { font-size: 44px; margin: 0 0 4px; }
+.journalFive .threadSeven h3 span { font-size: 36px; margin-right: 24px; padding-right: 20px; }
+.journalFive .threadSeven article p { font-size: 34px; max-width: 960px; }
+.journalFive .threadSeven article button { top: 14px; right: -24px; font-size: 38px; padding: 14px 28px; }
+.journalFive .threadSeven .echo { font-size: 34px; margin-top: 14px; padding: 16px 24px; }

@@ -1,10 +1,8 @@
-// 2.5 小时完全版新增核心玩法 UI：
-// 1) 夜翻旧灯簿柜三热点查验  2) 周莹核灯细节对照  3) 寒泉药庐三热点查验
-// 4) 随身「灯簿 · 出示此证」连环亮证对质（药庐林素 / 大殿师尊）  5) 终局两滴油记忆共鸣
+// 剧中的几处互动：查旧灯簿、周莹核灯、查药庐、两场对质、盏底的油。
 
 import { artUrl } from '../../../paintings.mjs';
 import { playClueChime, playPageFlip, playUiClick } from '../../../cues.js';
-import { CLUE_CATALOG, ensureCluesUnlocked, getLedgerState, recordClueById } from '../../../ledger.js';
+import { ensureCluesUnlocked, evidenceAt, recordClueById } from '../../../ledger.js';
 
 const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useState, useEffect } = sdk.react;
@@ -49,119 +47,79 @@ function HotspotInspect({ title, bg, spots, onDone, finish }) {
     }),
     h('div', { className: 'instruction instructionMulti', 'aria-live': 'polite' },
       h('small', null, `${title}　·　已查 ${checked.length} / ${spots.length}`),
-      h('div', { className: 'inspectMsg' }, active ? active.text : '轻触画面发光处，逐一查验异样细节。')),
+      h('div', { className: 'inspectMsg' }, active ? active.text : '亮着的地方，挨个儿点开看看。')),
     h('button', {
       className: 'skip' + (doneAll ? ' skipReady' : ''),
       type: 'button',
       onClick: leave,
-    }, doneAll ? '收起证物，继续往下' : '略过查验'));
+    }, doneAll ? '收好，往下看' : '略过查验'));
 }
 
 export function InspectOldLedger({ finish }) {
   return h(HotspotInspect, {
-    title: '旧 年 灯 簿 木 匣 · 查 验',
+    title: '旧 灯 簿',
     bg: 'torn_ledger',
     spots: [
-      {
-        id: 'stub',
-        label: '装订线撕痕',
-        x: '49%',
-        y: '27%',
-        clueId: 'torn_page',
-        text: '三年前腊月、三十年前与六十年前的大雪年旧簿，全都贴着装订线齐根撕去了一整页！',
-      },
-      {
-        id: 'stain',
-        label: '暗褐药渍',
-        x: '59%',
-        y: '49%',
-        clueId: 'torn_page',
-        text: '残缝里沾着两点干涸发黑的暗褐药渍，搓开一闻，与许照青袖上的苦寒药气分毫不差。',
-      },
-      {
-        id: 'slip',
-        label: '泛黄竹签',
-        x: '50%',
-        y: '62%',
-        clueId: 'bamboo_slip',
-        text: '师尊凌厉墨迹：「朔月子时，寒潮将起。」算算日子，就在两日两夜之后。',
-      },
+      { id: 'stub', label: '毛边', x: '49%', y: '27%', clueId: 'torn_page',
+        text: '三年前，腊月十九，我自己记的那页。撕得很急，毛边上有两点褐色，是苦的。' },
+      { id: 'cut', label: '裁口', x: '59%', y: '49%', clueId: 'cut_pages',
+        text: '三十年前，六十年前，各少一页。这两页是拿刀裁的，很齐。' },
+      { id: 'slip', label: '竹签', x: '50%', y: '62%', clueId: 'bamboo_slip',
+        text: '「朔月子时，寒潮将起。」收笔都带个小钩。' },
     ],
-    onDone: () => {
-      recordClueById('torn_page', { silent: true });
-      recordClueById('bamboo_slip', { silent: true });
-    },
     finish,
   });
 }
 
-export function InspectApothecary({ finish }) {
+// late：先去了雪亭，药庐里的东西已经烧完了。
+export function InspectApothecary({ late, finish }) {
   return h(HotspotInspect, {
-    title: '寒 泉 药 庐 · 暗 查',
+    title: '寒 泉 药 庐',
     bg: 'linsu_apothecary',
     spots: [
-      {
-        id: 'seal',
-        label: '火盆焦封',
-        x: '51%',
-        y: '68%',
-        clueId: 'frost_seal',
-        text: '未烧透的药封小楷：「霜引寒膏 · 忌火 · 仅压寒毒死气七十二时辰 · 腊月二十七亥时 · 素」。',
-      },
-      {
-        id: 'shelf',
-        label: '空青瓷格',
-        x: '16%',
-        y: '34%',
-        text: '贴着「禁」字的药柜深格空了两只青瓷药瓶，瓶底还留着湿漉漉的融雪水痕。',
-      },
-      {
-        id: 'pulse',
-        label: '旧脉录残角',
-        x: '71%',
-        y: '58%',
-        clueId: 'old_pulse_corner',
-        text: '锯齿撕痕与灯阁旧簿严丝合缝：「三年前腊月十九，许照寒脉入骨……师兄压卷封口」。',
-      },
+      late
+        ? { id: 'seal', label: '火盆', x: '51%', y: '68%', text: '只剩一把冷灰。她烧得很干净。' }
+        : { id: 'seal', label: '火盆', x: '51%', y: '68%', clueId: 'frost_seal',
+            text: '抢出来半张纸。「霜引。敷心口。无痛，无息。」腊月二十七，亥时，取两瓶。' },
+      { id: 'shelf', label: '药柜', x: '16%', y: '34%', clueId: 'three_slots',
+        text: late ? '三只空格子。右边那只，跟坡上捡的药瓶正好合上。' : '三只空格子。两只是新空的，还有一只，灰都积平了。' },
+      { id: 'pulse', label: '脉案', x: '71%', y: '58%',
+        text: '许照。「腊月十九，寒脉入骨。」后头的字，都拿墨涂了。' },
     ],
-    onDone: () => {
-      recordClueById('frost_seal', { silent: true });
-      recordClueById('old_pulse_corner', { silent: true });
-    },
     finish,
   });
 }
 
-// ---------- 周莹核灯惊魂细节对照 ----------
+// ---------- 周莹核灯：她看见了什么 ----------
 export function CompareZhou({ mode, finish }) {
   const isOil = mode === 'oil';
   const items = isOil
     ? [
-        { id: 'oil', label: '假灯焦烟', bg: 'lamp', detail: '对上了——第七盏燃的是灶间菜籽油，边缘积灰飘焦烟，绝不能让周莹细嗅！' },
-        { id: 'window', label: '窗缝旧布', bg: 'cold', detail: '糟了——她手已搭上窗插销，窗缝一开，假油灯遇风当场就会熄灭！' },
-        { id: 'shelf', label: '外门灯架', bg: 'lotus', detail: '其余三百余盏松脂魂灯皆澄黄无烟，唯独第三层左数第七格露了马脚。' },
+        { id: 'window', label: '窗缝', bg: 'cold', detail: '塞窗缝的布条露出来一截。她的手已经搭上了插销。窗子一开，这盏灯就要灭。' },
+        { id: 'oil', label: '灯油', bg: 'lamp', detail: '菜油。跟旁边三百多盏，不是一个味道。' },
+        { id: 'shelf', label: '名牌', bg: 'lotus', detail: '许照。她还没有低头看。' },
       ]
     : [
-        { id: 'ink', label: '洇墨「照」字', bg: 'ink', detail: '对上了——正簿末页「寅时三刻，许照，灯灭」赫然摊开，必须立刻合簿稳住周莹！' },
-        { id: 'slot', label: '黑着的第七格', bg: 'embers', detail: '第七格名牌与灭灯就在灯墙上，绝不能让她把名录与灯墙对上号。' },
-        { id: 'candle', label: '桌角冷蜡', bg: 'candle', detail: '昨日残留的蜡泪已冷，眼下最要紧的是先把灯簿从她指尖按下。' },
+        { id: 'ink', label: '灯簿', bg: 'ink', detail: '寅时三刻，许照，灯灭。我忘了合上，她已经念出声了。' },
+        { id: 'slot', label: '灯墙', bg: 'embers', detail: '第七格黑着。她还没有往那边看。' },
+        { id: 'candle', label: '蜡烛', bg: 'candle', detail: '昨天许照举过的那支。烧剩了半截。' },
       ];
   const targetId = isOil ? 'window' : 'ink';
   const [picked, setPicked] = useState(null);
   const matched = picked?.id === targetId;
 
-  return h('section', { className: 'compare compareAct2', 'aria-label': '核灯掩护对照' },
-    h('small', { className: 'compareTag' }, '灯 阁 核 灯 · 紧 急 破 绽'),
-    h('h2', null, isOil ? '周莹察觉第七盏有焦味，眼前最致命的破绽是什么？' : '周莹翻开了桌面正簿，最须立刻按住哪一处？'),
+  return h('section', { className: 'compare compareAct2', 'aria-label': '周莹核灯' },
+    h('small', { className: 'compareTag' }, '核 灯'),
+    h('h2', null, isOil ? '她闻出来了。先拦住哪一处？' : '她站在桌子跟前。她在看哪儿？'),
     h('div', { className: 'pair' },
       h('figure', null,
         h('div', { className: 'detail detailFull' },
           h('img', { alt: '周莹在灯阁核灯', src: artUrl('zhouying_door') })),
-        h('figcaption', null, '周莹正在第三层核灯')),
+        h('figcaption', null, '周莹')),
       h('figure', null,
         picked
           ? h('div', { className: 'detail detailFull' }, h('img', { alt: picked.label, src: artUrl(picked.bg) }))
-          : h('div', { className: 'detail blurred' }, '点选一处细看破绽'),
+          : h('div', { className: 'detail blurred' }, '选一处细看'),
         h('figcaption', null,
           ...items.map(it => h('button', {
             key: it.id, type: 'button', 'aria-pressed': it === picked,
@@ -171,107 +129,149 @@ export function CompareZhou({ mode, finish }) {
               else playUiClick();
             },
           }, it.label))))),
-    h('div', { className: 'line' + (matched ? ' matched' : ''), 'aria-live': 'polite' }, picked?.detail || '趁她尚未彻底识破，辨明眼前危机。'),
+    h('div', { className: 'line' + (matched ? ' matched' : ''), 'aria-live': 'polite' }, picked?.detail || ''),
     h('button', { type: 'button', className: 'leave', onClick: () => { playUiClick(); finish(); } },
-      matched ? '立刻上前拦住周莹' : '略过对照，直接圆过去'));
+      matched ? '走过去' : '略过'));
 }
 
-// ---------- 随身「灯簿 · 出示此证」连环亮证对质 ----------
-const TRIALS = {
+// ---------- 对质：拿证物接住对方的话 ----------
+// replies 是答错时针对某件证物的回话，没写到的用 wrong。
+export const TRIALS = {
   linsu: {
-    title: '寒泉药庐 · 灯簿亮证',
-    opponent: '林素师叔',
+    title: '寒泉药庐',
+    time: '第三日 · 巳时',
+    opponent: '林素',
     portrait: 'linsu_apothecary',
-    ensure: ['lamp_out', 'burn_no_pain', 'red_mud_match', 'no_breath', 'seal_herb', 'torn_page', 'bamboo_slip', 'frost_seal', 'old_pulse_corner', 'zhou_array', 'no_shadow'],
+    marks: () => 2,
     rounds: [
       {
-        step: '第一问 · 戳破冷面伪装',
-        quote: '「药庐只医活人，不救残魂。许照命数已尽，老身早已不再插手她的事。你走吧，莫要自误。」',
-        hint: '提示：哪件证物证明，灯灭那夜她曾亲手替许照向阎王借了三天三夜？',
-        accept: ['frost_seal'],
-        wrong: '林素冷冷扫了一眼，纹丝不动：「拿这些无根无据的揣测来压长辈？何安，你太嫩了。」',
-        successNote: '林素手里的茶碗猛地一歪，冷茶泼湿了灰袖。她没有否认。',
+        step: '第一问',
+        quote: '「我三天没出过这道门。许照的事，我不知道。」',
+        accept: ['frost_seal', 'slope_bottle', 'pine_bottle'],
+        wrong: '「这跟我有什么相干？」',
+        replies: {
+          herb_smell: '「来我这儿讨药的人多了。满山都是这个味道。」',
+          three_slots: '「我柜子里少了东西，该我去报官。」',
+          no_breath: '「那你该去问她。」',
+          no_pulse: '「那你该去问她。」',
+          torn_page: '「灯簿归你管，怎么来问我？」',
+          borrow_face: '她抬起眼睛看了看我。「这种话，你也信？」',
+          meng_saw: '「孟铎说的？叫他自己来跟我说。」',
+        },
+        right: '她手里的擀面杖停了。',
       },
       {
-        step: '第二问 · 戳破「仅此一回」谎言',
-        quote: '「裂隙松动是天灾，这一回拿她本命魂灯封死了，往后全山就能太平！你要我怎么帮她？拿全山三百条命陪葬吗？！」',
-        hint: '提示：哪件铁证证明历代一直在拿活人填阵，且下一个已经圈到了周莹？',
-        accept: ['torn_page', 'zhou_array', 'old_pulse_corner'],
-        wrong: '林素闭目不语：「光靠这些，撬不动师兄四十年的铁律。」',
-        successNote: '林素死死盯着朱砂圈与历代撕页，整个人如抽干脊梁跌坐回木椅……',
+        step: '第二问',
+        quote: '「行。药是我给的，是毒。你去敲钟，叫师兄来拿我。」',
+        accept: ['torn_page', 'first_note'],
+        wrong: '「我都认了，你还要什么？」',
+        replies: {
+          frost_seal: '「上头写着呢。无痛，无息。不是毒是什么？」',
+          slope_bottle: '「瓶子都在你手里了，还问？」',
+          pine_bottle: '「你都看见了，还问？」',
+          her_list: '她看了很久，把脸转过去。「……她记性原来很好的。」',
+          zhou_name: '她手里的面皮掉了。「原来是周莹？」过了一会儿，又把话咽了回去。',
+          array_map: '「知道了图，就更该去敲钟。」',
+        },
+        right: '她看着那条毛边，看了很久。手上全是面粉。',
       },
     ],
   },
   hall: {
-    title: '宗门大殿 · 连环问心',
-    opponent: '掌灯师尊',
+    title: '大殿',
+    time: '第三日 · 未时',
+    opponent: '师尊',
     portrait: 'master_confront',
-    ensure: ['lamp_out', 'master_out', 'torn_page', 'bamboo_slip', 'quake_pulse', 'frost_seal', 'zhou_array', 'no_shadow', 'spring_rain'],
+    // 拿油灯顶过魂灯的人，少一次说错的机会。
+    marks: v => (v.deng === 1 ? 3 : 2),
     rounds: [
       {
-        step: '第一问 · 撕开历代遮羞布',
-        quote: '「人死灯灭，合阵保宗，这是迫不得已的权宜之计。老夫忍痛舍弃爱徒，难道不是为了全山安危？」',
-        hint: '提示：灯阁旧木匣里藏着哪件铁证，揭穿每三十年都在悄悄抹去一条人命？',
-        accept: ['torn_page', 'bamboo_slip', 'old_pulse_corner'],
-        wrong: '师尊冷袖微拂：「无凭无据的臆测，也敢在大殿之上动摇军心？」',
-        successNote: '大殿檐外炸起一片惊呼！师尊冷峻的眉峰骤然一沉：「若无同脉剑骨补阵，难道要拿门中稚童去赌？！」',
+        step: '第一问',
+        quote: '「红泥坡三十年没出过事。大过年的，你想问什么？」',
+        accept: ['cut_pages'],
+        wrong: '「这是你的事，还是红泥坡的事？」',
+        replies: {
+          torn_page: '「三年前那页？我也想知道是谁撕的。」',
+          shen_he: '他停了一下。「谁告诉你的？人名谁都会说。凭据呢？」',
+          bamboo_slip: '「一根竹签。写的是天时，又没写人。」',
+          red_mud_match: '「后山的泥，谁都能踩。」',
+          no_shadow: '「她的事，我们等会儿说。你先说红泥坡。」',
+        },
+        right: '底下有人小声问：三十年前那页，是谁？',
       },
       {
-        step: '第二问 · 质问「门中稚童」',
-        quote: '「老夫保的是全山三百弟子！岂会拿无辜稚童去填红泥坡？！」',
-        hint: '提示：拍出那张画着刺眼朱砂圈的铁证，当众质问师尊备选名册上写着谁！',
-        accept: ['zhou_array', 'split_scroll'],
-        wrong: '师尊目光如刀压下：「满口胡言！再无铁证，即刻拿下取灯！」',
-        successNote: '「周莹 · 净灵之脉」！满殿执事骇然变色，四十年未曾动摇的铁律终于裂开深缝！',
+        step: '第二问',
+        quote: '「许照是自己要去的。到她为止，往后就太平了。」',
+        accept: ['zhou_name'],
+        wrong: '「她自己写的名字。你不信，可以问她。」',
+        replies: {
+          array_map: '「不错，图上是她。她自己写的。」',
+          zhou_pulse: '「我问一句小弟子的生辰，也不行？」',
+          her_list: '「她病着，难免糊涂。」',
+          cut_pages: '「从前是从前。我说的是往后。」',
+          split_scroll: '「人心不齐，问不得。林素没跟你说吗？」',
+        },
+        right: '我把图举到门口的雪光底下。三百多个人，都在看刮掉的那个名字。',
+      },
+      {
+        step: '第三问',
+        quote: '「旧簿子上的事，年头久了。当年裁页的人，早就不在了。」',
+        accept: ['bamboo_slip', 'seal_order', 'master_scissors', 'master_page', 'master_touch'],
+        wrong: '「你想说是谁，就说出来。」',
+        replies: {
+          cut_pages: '「页是裁了。我问你，谁裁的？」',
+          shen_he: '「那是下去的人。裁页的人呢？」',
+          torn_page: '「那是撕的，不是裁的。你自己分得清。」',
+          swept_snow: '他的手在袖子里动了一下。「我问的是裁页的人。」',
+          master_out: '「我闭关，跟这个有什么相干？」',
+        },
+        right: '他低头看了很久，像在认一个从前的熟人。',
       },
     ],
   },
 };
 
+export const CHOICES = ['deng', 'da', 'meng', 'tan', 'zhou', 'xian', 'xin'];
+
 export function PresentLedger({ trialKey, options, select }) {
   const cfg = TRIALS[trialKey];
+  const [passOpt, failOpt] = options;
+  const digits = passOpt.text.split('·')[1] || '';
+  const choices = Object.fromEntries(CHOICES.map((name, i) => [name, Number(digits[i])]));
+  // 大殿在药庐之后，沈禾和分引只有问开了林素才知道。
+  choices.lin = Number(digits[CHOICES.length]) || 2;
+  const marks = cfg.marks(choices);
   const [roundIdx, setRoundIdx] = useState(0);
-  const [chances, setChances] = useState(2);
+  const [chances, setChances] = useState(marks);
   const [selectedId, setSelectedId] = useState(null);
-  const [feedback, setFeedback] = useState(null); // { ok: boolean, text: string }
+  const [feedback, setFeedback] = useState(null);
   const [finished, setFinished] = useState(null); // 'pass' | 'fail' | null
 
+  // 手上的证物由这一趟的决定推出来，换设备读档也不会少。
+  const available = evidenceAt(cfg.time, choices).reverse();
   useEffect(() => {
     playPageFlip();
-    ensureCluesUnlocked(cfg.ensure);
+    ensureCluesUnlocked(available.map(c => c.id));
   }, [trialKey]);
 
-  const unlockedSet = new Set(getLedgerState().clues);
-  // 最新入簿的关键证物置顶显示，方便玩家一眼选取无需长滚
-  const available = CLUE_CATALOG.filter(c => unlockedSet.has(c.id)).reverse();
   const round = cfg.rounds[roundIdx];
   const currentClue = available.find(c => c.id === selectedId) || null;
-
-  const passOpt = options[0];
-  const failOpt = options[1] || options[0];
 
   const onPresent = () => {
     if (!currentClue || finished) return;
     if (round.accept.includes(currentClue.id)) {
       playClueChime();
-      if (roundIdx + 1 >= cfg.rounds.length) {
-        setFeedback({ ok: true, text: round.successNote });
-        setFinished('pass');
-      } else {
-        setFeedback({ ok: true, text: round.successNote });
-        setRoundIdx(roundIdx + 1);
-        setSelectedId(null);
-      }
+      setFeedback({ ok: true, text: round.right });
+      setSelectedId(null);
+      if (roundIdx + 1 >= cfg.rounds.length) setFinished('pass');
+      else setRoundIdx(roundIdx + 1);
     } else {
       playUiClick();
       const left = chances - 1;
       setChances(left);
-      if (left <= 0) {
-        setFeedback({ ok: false, text: round.wrong + '（辩驳失利，对方不再给你开口的机会。）' });
-        setFinished('fail');
-      } else {
-        setFeedback({ ok: false, text: round.wrong + `（还剩 ${left} 次出示机会）` });
-      }
+      setSelectedId(null);
+      setFeedback({ ok: false, text: round.replies[currentClue.id] || round.wrong });
+      if (left <= 0) setFinished('fail');
     }
   };
 
@@ -284,36 +284,35 @@ export function PresentLedger({ trialKey, options, select }) {
       h('aside', { className: 'presentLeft' },
         h('div', { className: 'presentBadge' }, cfg.title),
         h('div', { className: 'presentStep' }, round.step),
-        h('div', { className: 'presentChances', 'aria-label': '剩余辩驳灯印' },
-          h('span', null, '心火余印'),
-          ...[0, 1].map(i => h('i', { key: i, className: i < chances ? 'lit' : 'out' }, i < chances ? '◆' : '◇'))),
+        h('div', { className: 'presentChances', 'aria-label': '还能说错几回' },
+          h('span', null, '还能说错'),
+          ...Array.from({ length: marks }, (_, i) => i).map(i => h('i', { key: i, className: i < chances ? 'lit' : 'out' }, i < chances ? '◆' : '◇'))),
         h('blockquote', { className: 'presentQuote' },
           h('strong', null, cfg.opponent),
           h('p', null, round.quote)),
-        h('p', { className: 'presentHint' }, round.hint),
         feedback && h('div', { className: 'presentFeedback ' + (feedback.ok ? 'ok' : 'bad'), 'aria-live': 'polite' }, feedback.text),
         finished
           ? h('button', {
               type: 'button',
               className: 'presentSubmit ' + (finished === 'pass' ? 'pass' : 'fail'),
               onClick: () => select(finished === 'pass' ? passOpt : failOpt),
-            }, finished === 'pass' ? '铁证已定，看对方反应 ›' : '辩驳落空，继续推进 ›')
+            }, finished === 'pass' ? '往下听 ›' : '没有话了 ›')
           : h('div', { className: 'presentActions' },
               h('button', {
                 type: 'button',
                 className: 'presentSubmit',
                 disabled: !currentClue,
                 onClick: onPresent,
-              }, currentClue ? `出示「${currentClue.title}」` : '请先在右侧挑选证物'),
+              }, currentClue ? `出示「${currentClue.title}」` : '从右边挑一件'),
               h('button', {
                 type: 'button',
                 className: 'presentSkip',
                 onClick: () => select(failOpt),
-              }, '收起灯簿，放弃反驳'))),
+              }, '不问了'))),
       h('div', { className: 'presentRight' },
         h('header', { className: 'presentRightHead' },
-          h('h3', null, '随身灯簿 · 可出示证物'),
-          h('span', null, `已录 ${available.length} 条`)),
+          h('h3', null, '灯簿'),
+          h('span', null, `${available.length} 条`)),
         h('div', { className: 'presentGrid' },
           ...available.map(item => {
             const active = currentClue?.id === item.id;
@@ -327,7 +326,7 @@ export function PresentLedger({ trialKey, options, select }) {
               h('div', { className: 'presentCardHead' },
                 h('em', null, item.tag),
                 h('strong', null, item.title),
-                h('time', null, item.time)),
+                h('time', null, item.shown || item.time)),
               h('p', null, item.summary));
           })))));
 }
@@ -335,9 +334,9 @@ export function PresentLedger({ trialKey, options, select }) {
 // ---------- 终局玩法 ⑧ · 红泥坡两滴油灯簿共鸣 ----------
 export function ResonateDrops({ finish }) {
   const memories = [
-    { id: 'oil', title: '每夜多添的两滴油', line: '三年一千多个风雪夜，第三层左数第七盏，总比别盏多添两滴松脂油。' },
-    { id: 'rabbit', title: '旧兔灯与上元之约', line: '去年没去成灯市，她说山下的灯灭了还能再点。' },
-    { id: 'ginger', title: '半勺红糖与睫边残雪', line: '怕你嫌辣，姜汤总多放半勺糖；这一次，换我替你把雪融化。' },
+    { id: 'first', title: '十六岁', line: '头一回守灯。手抖，滴多了两滴。' },
+    { id: 'every', title: '后来', line: '每夜添到这一盏，都多给两滴。没跟人说过。' },
+    { id: 'last', title: '二十八那夜', line: '灯灭以前，我刚给它添过油。也是多两滴。' },
   ];
   const [lit, setLit] = useState([]);
   const allLit = lit.length >= memories.length;
@@ -349,11 +348,11 @@ export function ResonateDrops({ finish }) {
 
   return h('section', {
     className: 'resonateStage',
-    'aria-label': '灯簿终局共鸣',
+    'aria-label': '盏底的油',
     style: { backgroundImage: `linear-gradient(180deg, #060a13cc, #0b1019ef), url("${artUrl('two_drops')}")` },
   },
-    h('small', { className: 'compareTag' }, '灯 簿 共 鸣 · 活 火 续 引'),
-    h('h2', null, '轻触三缕旧日微温，唤醒盏底沉睡三年的守灯活火'),
+    h('small', { className: 'compareTag' }, '两 滴 油'),
+    h('h2', null, '这点油，是哪儿来的？'),
     h('div', { className: 'resonateCards' },
       ...memories.map(m => {
         const on = lit.includes(m.id);
@@ -365,7 +364,7 @@ export function ResonateDrops({ finish }) {
         },
           h('i', { className: 'resonateDot' }, on ? '✦' : '◇'),
           h('strong', null, m.title),
-          h('p', null, on ? m.line : '轻触唤起这段藏在灯簿里的记忆……'));
+          h('p', null, on ? m.line : '想一想'));
       })),
     h('button', {
       type: 'button',
@@ -375,5 +374,5 @@ export function ResonateDrops({ finish }) {
         recordClueById('two_drops', { silent: true });
         finish();
       },
-    }, allLit ? '三火齐明，迎向最终抉择 ›' : '略过共鸣，直接抉择'));
+    }, allLit ? '抬起头 ›' : '略过'));
 }

@@ -1,10 +1,10 @@
 // 用真浏览器把整条路线走完，逐句核对台词、分支、玩法和结局。需要 Playwright 和 Chromium，见 docs/engine.md。
 // node scripts/check-browser.mjs                       五个结局各走一条（桌面）
-// node scripts/check-browser.mjs 11111115 --phone      手机横屏，触屏点击
-// node scripts/check-browser.mjs --all                 12 条代表路线
-// 可加：--save 存读档  --replay 六处重回（可只测几处：--replay=核灯,大殿）  --large 大字号  --shots 截图  --dev 测源文件而不是 dist/
+// node scripts/check-browser.mjs 1111111115 --phone    手机横屏，触屏点击
+// node scripts/check-browser.mjs --all                 全部代表路线
+// 可加：--save 存读档  --replay 七处重回（可只测几处：--replay=核灯,大殿）  --large 大字号  --shots 截图  --dev 测源文件而不是 dist/
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -15,23 +15,21 @@ const { chromium, devices } = require(process.env.PLAYWRIGHT_DIR || 'playwright'
 const args = process.argv.slice(2);
 const has = flag => args.includes(flag);
 const here = name => fileURLToPath(new URL(name, import.meta.url));
-const routes = new Map(JSON.parse(execFileSync(process.execPath, [here('./check-script.mjs'), '--json'],
-  { encoding: 'utf8', maxBuffer: 1 << 28 })).map(r => [r.route, r]));
+// ROUTES：几个检查同时跑时，先导出一份路线共用。
+const routes = new Map(JSON.parse(process.env.ROUTES ? readFileSync(process.env.ROUTES, 'utf8')
+  : execFileSync(process.execPath, [here('./check-script.mjs'), '--json'], { encoding: 'utf8', maxBuffer: 1 << 28 })).map(r => [r.route, r]));
 let wanted = has('--all') ? [...routes.keys()] : args.filter(a => !a.startsWith('--'));
-if (!wanted.length) wanted = ['1', '2', '3', '4', '5'].map(end => [...routes.keys()].find(r => r[7] === end));
+if (!wanted.length) wanted = ['1', '2', '3', '4', '5'].map(end => [...routes.keys()].find(r => r[9] === end));
 const phone = has('--phone');
 const replay = args.find(a => a.startsWith('--replay'))?.split('=');
 const dir = here('../.downloads/shots/' + (phone ? 'phone' : 'desktop'));
 mkdirSync(dir, { recursive: true });
 
-const REPLAYS = [['灯阁', 'ji'], ['早课', 'anhao'], ['回廊', 'gaosu'], ['核灯', 'zhou_warn'],
+const REPLAYS = [['灯阁', 'ji'], ['早课', 'anhao'], ['回廊', 'gaosu'], ['核灯', 'zhou_warn'], ['敲门', 'xin_trust'],
   ['药庐', 'present_linsu_ok'], ['大殿', 'present_hall_ok']];
-const PROOF = {
-  药庐: ['霜引寒膏残封', '周莹朱砂圈阵图'],
-  大殿: ['旧簿缺页与暗褐药渍', '周莹朱砂圈阵图'],
-};
+const WRONG = '第七盏灯灭'; // 两场对质都不认的证物
 const SAVE_AT = '往常我只消答四个字';
-const LEDGER = 'zcty2026:ledger:v2';
+const LEDGER = 'zcty2026:ledger:v3';
 const norm = s => s.replace(/\u00a0/g, ' ');
 
 function readScreen() {
@@ -57,7 +55,7 @@ function readScreen() {
   const common = { label, out };
   if (el('.journal')) return { type: 'journal', route: el('.journal').dataset.route, ...common };
   if (el('.presentStage')) {
-    return { type: 'present', second: /第二问/.test(el('.presentStep').textContent),
+    return { type: 'present', round: '一二三'.indexOf(el('.presentStep').textContent[1]),
       done: !!el('.presentSubmit.pass, .presentSubmit.fail'), ...common };
   }
   if (el('.resonateStage')) return { type: 'resonate', left: count('.resonateCard:not(.lit)'), ...common };
@@ -148,8 +146,8 @@ async function run(browser, url, code) {
       const s = await page.evaluate(readScreen);
       for (const text of s.out || []) layout.add(`${s.label}：「${text}」超出画面`);
       if (++idle > 300) throw Error(`停在第 ${at} 句之后：${JSON.stringify(s)}，应为 ${route.said[at]}`);
-      if (s.type !== 'line' && s.type !== 'blank' && s.type !== 'intro' && !seen.has(s.label + s.second)) {
-        seen.add(s.label + s.second);
+      if (s.type !== 'line' && s.type !== 'blank' && s.type !== 'intro' && !seen.has(s.label + s.round)) {
+        seen.add(s.label + s.round);
         await shot(`${String(at).padStart(3, '0')}-${s.type}`);
       }
       if (s.type === 'journal') {
@@ -199,8 +197,9 @@ async function run(browser, url, code) {
           await hit(page.locator('.presentSkip'));
           pick++;
         } else {
-          // 该失败的路线：头一问答对，第二问连错两次。
-          const proof = s.second && route.picks[pick].n === 1 ? '两寸不动的火苗' : PROOF[where][s.second ? 1 : 0];
+          // 该失败的路线：头一问答对，后面一直答错，直到没有机会。
+          const right = route.proofs[where === '药庐' ? 'linsu' : 'hall'][s.round];
+          const proof = s.round && route.picks[pick].n === 1 ? WRONG : right;
           await hit(page.locator('.presentCard', { hasText: proof }).first());
           await hit(page.locator('.presentSubmit'));
         }

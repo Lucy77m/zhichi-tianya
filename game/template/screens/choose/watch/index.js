@@ -39,14 +39,17 @@ function Inspect({ finish }) {
 
 const moments = {
   ji: ['第一日 · 魂灯阁', '钟一响，满山的人都要出去找她。'],
-  anhao: ['第一日 · 宗门大殿', '「昨夜，诸灯可安好？」'],
-  gaosu: ['第一日 · 后廊风雪', '「你先答我。她的灯，还亮着吗？」'],
-  tan_ask: ['第一日 · 午后灯阁', '只要她迈出这扇门，便只剩你独自对着满墙魂灯。'],
-  zhou_warn: ['第二日 · 魂灯阁核灯', '她才十六岁，而师尊刚才在大殿上像在掂量一块玉料。'],
-  meng_retry: ['第二日 · 回廊雪亭', '「我再给你最后一次机会。许照的灯，到底灭没灭？」'],
-  xin_trust: ['第二夜 · 红泥山道口', '半残阵图角落，赫然用朱砂圈着「周莹 · 净灵之脉」。'],
-  hall_final: ['第三日 · 大殿定局', '距朔月子时只剩四个时辰，一切压在你这最后一步上。'],
-  jie_relight: ['第三夜 · 红泥坡终局', '盏底那洼余油，还留着你攒了三年的半缕活火。'],
+  anhao: ['第一日 · 大殿', '「昨夜，诸灯可安好？」'],
+  gaosu: ['第一日 · 回廊', '「你先答我。她的灯，还亮着吗？」'],
+  tan_ask: ['第一日 · 魂灯阁', '她停在门口，等我说话。'],
+  tang_say: ['第二日 · 山道', '她看着我，等我说好喝。'],
+  zhou_warn: ['第二日 · 魂灯阁', '她睁大眼睛，等着我说话。'],
+  xian_lin: ['第二日 · 午时', '只来得及先去一处。'],
+  meng_retry: ['第二日 · 雪亭', '「我再问一遍。就这一遍。」'],
+  xin_trust: ['第二夜 · 魂灯阁', '「外头冷。你开开门。」'],
+  zhao_tell: ['第三日 · 魂灯阁', '「大师姐那盏呢？」'],
+  hall_final: ['第三日 · 大殿', '「小安，听师尊的。」'],
+  jie_relight: ['除夕 · 红泥坡', '「小安，灯给我吧。」'],
 };
 
 function Decision({ label, options, select }) {
@@ -104,6 +107,8 @@ export default function Choose({ visible, options, onSelect, playSe }) {
     content = h(CompareZhou, { mode: 'book', finish: () => select(first) });
   } else if (label === 'apothecary') {
     content = h(InspectApothecary, { finish: () => select(first) });
+  } else if (label === 'apothecary_late') {
+    content = h(InspectApothecary, { late: true, finish: () => select(first) });
   } else if (label === 'present_linsu_ok') {
     content = h(PresentLedger, { trialKey: 'linsu', options, select });
   } else if (label === 'present_hall_ok') {

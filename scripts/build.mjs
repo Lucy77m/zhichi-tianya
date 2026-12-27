@@ -1,4 +1,4 @@
-// 2.5 小时完全版静态发行目录与离线便携压缩包构建脚本（WebGAL 网页主版为唯一正式版）。
+// 静态发行目录与离线便携压缩包构建脚本（WebGAL 网页主版为唯一正式版）。
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, sep } from 'node:path';
@@ -90,9 +90,9 @@ if errorlevel 1 (
 node scripts\\preview.mjs --dist${lan} --open
 pause`);
   }
-  files['试玩说明.txt'] = text(`咫尺天涯　·　2.5 小时完全版（灯灭后三日三夜）
+  files['试玩说明.txt'] = text(`咫尺天涯
 
-先完整解压后再启动。单周目约 2～2.5 小时，包含「灯灭后三日三夜」+ 两段三年前旧日回忆 + 随身灯簿查验与亮证对质 + 五大结局（熄灯 / 借火 / 长夜 / 破局 / 再点）。
+先完整解压后再启动。读完一趟约一小时，快慢因人而异。
 
 电脑游玩
 已安装 Node.js 18 或更高版本的 Windows 电脑，直接双击「开始试玩.cmd」即可自动打开浏览器畅玩。
@@ -106,8 +106,9 @@ pause`);
 dist/ 目录为纯静态网页成品，可直接拖入 Cloudflare Pages、itch.io、GitHub Pages 等任意静态网站托管，电脑与手机点开即玩。
 
 游玩提示
-轻触画面读下一句。底栏「灯簿」随时可翻阅 20 条疑点录与 6 位山门人物志；第三日药庐与大殿对质时，可直接从灯簿中挑选铁证「出示此证」反驳对方。
-读完任一结局后，可在「五结局灯谱」里查看提示、赏览此行水墨画卷，并从六处关键节点直接回溯重走。
+点一下画面，读下一句。底栏「灯簿」随时能翻，看见过的疑点和人都记在里面。
+对质的时候，从灯簿里挑一件东西，接住对方那句话。说错的次数有限。
+读完以后，可以从回望里挑一个地方重走。
 `);
   const archive = zipSync(files, { level: 6 });
   const release = join(root, 'release');

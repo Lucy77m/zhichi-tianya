@@ -1,6 +1,5 @@
-; 终局回望 · 五结局灯谱（2.5 小时完全版 · 8 位路线码）
+; 终局回望。十位路线码：deng da meng tan zhou xian xin lin hall end
 changeBg:none -next;
-; 八位数字记录核心决定（deng da meng zhou xin lin hall end；end: 1=熄灯 2=借火 3=长夜 4=破局 5=再点）
-choose:返回标题·{deng}{da}{meng}{zhou}{xin}{lin}{hall}{end}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回核灯:a2_s10_check.txt|重回药庐:a3_s17_linsu.txt|重回大殿:a3_s20_hall.txt;
+choose:返回标题·{deng}{da}{meng}{tan}{zhou}{xian}{xin}{lin}{hall}{end}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回核灯:a2_s10_check.txt|重回敲门:a2_s15_array.txt|重回药庐:a3_s17_linsu.txt|重回大殿:a3_s20_hall.txt;
 label:finish;
 end;

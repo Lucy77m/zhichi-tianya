@@ -1,10 +1,11 @@
 // 剧本检查。用法：
-//   node scripts/check-script.mjs         走完所有路线，核对定稿、画卷、灯簿和重回
+//   node scripts/check-script.mjs         走完所有路线，核对开场定稿、画卷、灯簿、对质和重回
 //   node scripts/check-script.mjs --json  导出 12 条代表路线，供 check-browser.mjs 逐句比对
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { paintings } from '../game/template/paintings.mjs';
+import { render } from './export-script.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const read = p => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
@@ -13,12 +14,13 @@ const problems = new Set();
 
 // 灯簿直接用游戏里的那份代码，只补上它需要的浏览器环境。
 globalThis.__WEBGAL_UI_SDK__ = { react: {} };
-const { CLUE_CATALOG, getLedgerState, observeLineForLedger, resetLedger } = await import('../game/template/ledger.js');
+const { CLUE_CATALOG, evidenceAt, getLedgerState, observeLineForLedger, resetLedger, TIME_RULES } = await import('../game/template/ledger.js');
+const { CHOICES, TRIALS } = await import('../game/template/screens/choose/watch/activities.js');
 
 // ---------- 解析与走读 ----------
 const COMMANDS = new Set(['setVar', 'changeBg', 'changeFigure', 'choose', 'label', 'jumpLabel', 'changeScene', 'intro', 'end', 'callScene', 'return']);
 const SPEAKERS = new Set(['', '何安', '许照', '孟铎', '师尊', '周莹', '林素', '外门弟子']);
-const ACTIVITIES = new Set(['checked', 'compared', 'old_ledger', 'zhou_oil', 'zhou_book', 'apothecary', 'resonate_drops']);
+const ACTIVITIES = new Set(['checked', 'compared', 'old_ledger', 'zhou_oil', 'zhou_book', 'apothecary', 'apothecary_late', 'resonate_drops']);
 const scenes = new Map();
 
 function parse(file) {
@@ -50,7 +52,7 @@ function parse(file) {
   return code;
 }
 
-// pick(标签, 选项数, 变量) 返回选第几项。replay 为 0～5 时，走到回望后再从那处重回一次。
+// pick(标签, 选项数, 变量) 返回选第几项。replay 为 0～6 时，走到回望后再从那处重回一次。
 function play(pick, replay = null) {
   const vars = {};
   const said = [], pictures = [], picks = [], activities = [], marks = new Map(), used = new Set();
@@ -96,7 +98,7 @@ function play(pick, replay = null) {
       if (label === 'finish') {
         const route = options[0][0].split('·')[1];
         if (replay === null || replayFrom) {
-          return { route, said, pictures, picks, activities, marks, used, replayFrom, replays: options.length - 1 };
+          return { route, vars, said, pictures, picks, activities, marks, used, replayFrom, replays: options.length - 1 };
         }
         const to = options[replay + 1][1];
         replayFrom = { to, at: said.length };
@@ -116,43 +118,53 @@ function play(pick, replay = null) {
 
 // ---------- 走完全部路线 ----------
 const runs = [];
-(function explore(prefix) {
-  let options = 0, i = 0;
-  const run = play((_, count) => {
-    if (i < prefix.length) return prefix[i++];
-    options ||= count;
-    return 0;
-  });
-  if (!options) return runs.push(run);
-  for (let n = 0; n < options; n++) explore([...prefix, n]);
-})([]);
+// 像拨里程表：每次把最后一个还没试完的选项往后拨一格，重走一遍，直到全部试完。
+for (let prefix = []; prefix;) {
+  let i = 0;
+  const run = play(() => prefix[i++] ?? 0);
+  runs.push(run);
+  let k = run.picks.length - 1;
+  while (k >= 0 && run.picks[k][1] + 1 >= run.picks[k][3]) k--;
+  prefix = k < 0 ? null : [...run.picks.slice(0, k).map(p => p[1]), run.picks[k][1] + 1];
+}
 
 const used = new Set(runs.flatMap(r => [...r.used]));
 for (const code of scenes.values()) {
   for (const x of code) if (SPEAKERS.has(x.head) && !used.has(x)) problems.add(x.at + ' 这句哪条路线都看不到');
 }
 
-// 画卷：和真正切过的图一致。寒纹出现的早晚取决于是否当面追问，只核对有没有。
+// 画卷：和真正切过的图一致。
 for (const run of runs) {
   const seen = [...new Set(run.pictures)];
   const listed = paintings(run.route).map(([id]) => id);
-  const order = list => list.filter(id => id !== 'frost_wrist').join();
-  if (order(seen) !== order(listed) || seen.includes('frost_wrist') !== listed.includes('frost_wrist')) {
-    problems.add('画卷与实际不符 ' + run.route);
+  if (seen.join() !== listed.join()) {
+    problems.add(`画卷与实际不符 ${run.route}\n     实际 ${seen}\n     画卷 ${listed}`);
   }
 }
 
+// 灯簿只认得一部分句子。每句先查一次认不认得，认得的才喂，省得几百万次重复比对。
+const stirs = new Map();
+const feed = line => {
+  if (!stirs.has(line)) {
+    const text = line.split('|')[1];
+    stirs.set(line, [...TIME_RULES.map(r => r[0]), ...CLUE_CATALOG.map(c => c.match)].some(re => re.test(text)));
+  }
+  if (!stirs.get(line)) return false;
+  observeLineForLedger(line.split('|')[1]);
+  return true;
+};
+
 // 灯簿：逐句喂给游戏代码。一路读下来时间只能往后走，不能出现「以后」的线索。
-const clueTime = new Map(CLUE_CATALOG.map(c => [c.id, c.time]));
 const checkLedger = (run, from = 0) => {
   let last = from ? -1 : 0;
   for (const line of run.said.slice(from)) {
-    observeLineForLedger(line.split('|')[1]);
+    if (!feed(line)) continue;
     const { at, clues, time } = getLedgerState();
     if (at < last) return problems.add('灯簿时间倒退：' + line.slice(0, 40));
     last = at;
-    const spoiler = clues.find(id => CLUE_CATALOG.findIndex(c => c.id === id) > CLUE_CATALOG.findLastIndex(c => c.time === time)
-      && CLUE_CATALOG.some(c => c.time === time) && !(time === '第三日 · 辰时' && clueTime.get(id) === time));
+    // shown 的几条随先去哪儿而早晚不同，只差一个时辰。
+    const now = CLUE_CATALOG.findLastIndex(c => c.time === time);
+    const spoiler = now >= 0 && clues.find(id => CLUE_CATALOG.findIndex(c => c.id === id && !c.shown) > now);
     if (spoiler) return problems.add(`灯簿在${time}提前出现「${spoiler}」：` + line.slice(0, 40));
   }
 };
@@ -163,8 +175,8 @@ for (const run of sample) {
   resetLedger();
   checkLedger(run);
   const made = new Map(run.picks.map(([label, n]) => [label, n]));
-  if (run.replays !== 6) problems.add('重回入口应有 6 处');
-  for (let k = 0; k < 6; k++) {
+  if (run.replays !== 7) problems.add('重回入口应有 7 处');
+  for (let k = 0; k < 7; k++) {
     const again = play(label => made.get(label), k);
     const { to, at } = again.replayFrom;
     if (again.said.slice(at).join() !== run.said.slice(run.marks.get(to)).join()) problems.add(`从 ${to} 重回后剧情对不上`);
@@ -173,48 +185,69 @@ for (const run of sample) {
   }
 }
 
-// ---------- 对稿：定稿里的每一句都要在脚本里 ----------
-// 查验、亮证的操作说明由界面呈现，不逐句对。下面是有意与定稿不同的句子。
-const KNOWN = [
-  '等他连夜查清师尊暗中传给执法执事的密谕', // 引号改破折号
-  '趁执事被林素或周莹的惊呼绊住半息', // 林素未必在场，改成「众人」
-  '压着茫然无措的周莹', // 「压着」改「押着」
-  '竟一个字也反驳不出来', // 脚本作「竟然」
-  '后山雪崩了吗', '快看灯阁那边', '地动了', // 三名弟子的喊声合成一句
-];
-const plain = s => s.replace(/[^\u4e00-\u9fff]/g, '');
-const script = [...scenes.values()].flat().filter(x => SPEAKERS.has(x.head)).map(x => plain(x.body)).join('')
-  + plain(read('game/template/screens/choose/watch/activities.js'));
-let matched = 0;
-for (const name of readdirSync(join(root, 'docs')).filter(f => /^(opening|act\d)-draft\.md$/.test(f)).sort()) {
-  let skip = true; // 第一个场次标题以前是写给作者的说明
-  for (const [i, raw] of read('docs/' + name).split('\n').entries()) {
-    const line = raw.trim();
-    if (/^## 给作者看的备注/.test(line)) break;
-    if (line.startsWith('#')) { skip = /^# [^#]*逐句稿|玩法|选择[一二三四五六七八]|质问|对质/.test(line); continue; }
-    if (skip && !/^(\s*- )?\*\*(何安|林素|师尊|周莹)\*\*：/.test(line)) continue;
-    if (!line || /^(［|---|（线索|（状态|\*「|\*\*(结局|真结局))/.test(line)) continue;
-    const text = line.replace(/^[>\-\s]+/, '');
-    if (/`|→|注：|提示入簿|^\*\*[^*]*[若（]|^(这里|按具体|承接|用户于|此稿|读法|只有「|\*（|（若)/.test(text)) continue;
-    const body = text.replace(/^选过[甲乙丙][^\u4e00-\u9fff*「]*/, '').replace(/^\*\*[^*]{1,8}\*\*(（[^）]*）)?：/, '');
-    for (const sentence of body.split(/(?<=[。！？…])/)) {
-      const key = plain(sentence);
-      if (key.length < 3) continue;
-      if (script.includes(key)) matched++;
-      else if (!KNOWN.some(k => key.includes(plain(k)))) problems.add(`docs/${name}:${i + 1} 脚本里没有：${sentence.slice(0, 60)}`);
+// 灯簿：每条线索都要有路线拿得到。拿到的和对质时能出示的必须是同一批。
+const proofs = (trial, vars) => {
+  const has = new Set(evidenceAt(trial.time, vars).map(c => c.id));
+  return trial.rounds.map(round => round.accept.filter(id => has.has(id)));
+};
+const known = new Set(CLUE_CATALOG.map(c => c.id));
+for (const { rounds } of Object.values(TRIALS)) {
+  for (const id of rounds.flatMap(r => [...r.accept, ...Object.keys(r.replies)])) if (!known.has(id)) problems.add('对质里有不存在的证物 ' + id);
+}
+const got = new Set();
+for (const run of sample) {
+  resetLedger();
+  run.said.forEach(feed);
+  const have = new Set(getLedgerState().clues);
+  have.forEach(id => got.add(id));
+  for (const [key, trial] of Object.entries(TRIALS)) {
+    for (const c of CLUE_CATALOG) {
+      const usable = evidenceAt(trial.time, run.vars).includes(c);
+      if (usable && !have.has(c.id)) problems.add(`${key} 对质能出示「${c.title}」，但这一趟没有读到：` + run.route);
+      if (c.need && have.has(c.id) !== Boolean(c.need(run.vars))) problems.add(`线索「${c.title}」的条件和剧情对不上：` + run.route);
     }
+    proofs(trial, run.vars).forEach((list, i) => { if (!list.length) problems.add(`${key} 第 ${i + 1} 问这一趟没有答案：` + run.route); });
   }
+}
+for (const c of CLUE_CATALOG) if (!got.has(c.id)) problems.add('没有路线能拿到线索 ' + c.id);
+if (CHOICES.join() !== 'deng,da,meng,tan,zhou,xian,xin') problems.add('对质用的决定顺序和场景脚本不一致');
+
+// ---------- 对稿：用户确认过的开场，逐句都要在脚本里 ----------
+const plain = s => s.replace(/[^\u4e00-\u9fff]/g, '');
+const script = [...scenes.values()].flat().filter(x => SPEAKERS.has(x.head)).map(x => plain(x.body)).join('');
+let matched = 0, skip = true; // 第一个场次标题以前是写给作者的说明
+for (const [i, raw] of read('docs/opening-draft.md').split('\n').entries()) {
+  const line = raw.trim();
+  if (/^## 给作者看的备注/.test(line)) break;
+  if (line.startsWith('#')) { skip = /^# |选择[一二三四五六七八]/.test(line); continue; }
+  if (skip || !line || /^(［|---)/.test(line)) continue;
+  const text = line.replace(/^[>\-\s]+/, '');
+  if (/^\*\*[^*]*[若（]|^\*（|^这里按|^只有「/.test(text)) continue;
+  const body = text.replace(/^选过[甲乙丙][^\u4e00-\u9fff*「]*/, '').replace(/^\*\*[^*]{1,8}\*\*(（[^）]*）)?：/, '');
+  for (const sentence of body.split(/(?<=[。！？…])/)) {
+    const key = plain(sentence);
+    if (key.length < 3) continue;
+    if (script.includes(key)) matched++;
+    else problems.add(`docs/opening-draft.md:${i + 1} 脚本里没有：${sentence.slice(0, 60)}`);
+  }
+}
+if (!existsSync(join(root, 'docs/script.md')) || read('docs/script.md') !== render()) {
+  problems.add('docs/script.md 不是最新，运行 node scripts/export-script.mjs');
 }
 
 // ---------- 浏览器实测用的代表路线 ----------
+// 路线码，加上两场对质该输该赢都在里面。尽量让每个选项至少走到一次。
 const wanted = [
-  ['11111115', 1], ['23311225', 2], ['22112114', 1], ['13311114', 2], ['21222213', 2], ['12111113', 1],
-  ['11111111', 1], ['23222221', 2], ['12111112', 1], ['21211112', 1], ['13112222', 2], ['22321212', 1],
+  '1111111115', '1232111125', '2132121225', '1111121114', '2312212111', '1331112114',
+  '1211111113', '2122221213', '1111111111', '2322222221', '1111111112', '2221122112', '1312211112', '2122112222',
 ];
-const plans = wanted.map(([route, tan]) => {
-  const run = runs.find(r => r.route === route && r.picks.some(([l, n]) => l === 'tan_ask' && n === tan - 1));
+const titles = new Map(CLUE_CATALOG.map(c => [c.id, c.title]));
+const plans = wanted.map((route, i) => {
+  const run = runs.find(r => r.route === route && r.vars.tang === i % 2 + 1);
   if (!run) problems.add('没有代表路线 ' + route);
-  return run && { route, said: run.said, picks: run.picks.map(([label, n, text, count]) => ({ label, n, text, count })) };
+  const show = key => run && proofs(TRIALS[key], run.vars).map(list => titles.get(list[i % list.length]));
+  return run && { route, said: run.said, proofs: { linsu: show('linsu'), hall: show('hall') },
+    picks: run.picks.map(([label, n, text, count]) => ({ label, n, text, count })) };
 });
 
 if (problems.size) {
@@ -225,9 +258,9 @@ if (json) {
   process.stdout.write(JSON.stringify(plans));
 } else {
   const count = runs.map(r => plain(r.said.join('')).length);
-  const ends = ['熄灯', '借火', '长夜', '破局', '再点'].map((n, i) => n + ' ' + runs.filter(r => r.route[7] === String(i + 1)).length);
+  const ends = ['熄灯', '借火', '长夜', '破局', '再点'].map((n, i) => n + ' ' + runs.filter(r => r.route[9] === String(i + 1)).length);
   console.log(`全部 ${runs.length} 条走法都能到结局：${ends.join('，')}`);
-  console.log(`对稿 ${matched} 句，全部在脚本里`);
-  console.log(`画卷、灯簿时序和 6 处重回一致`);
+  console.log(`开场定稿 ${matched} 句，全部在脚本里`);
+  console.log(`画卷、灯簿、对质证物和 7 处重回一致`);
   console.log(`单周目正文 ${Math.min(...count)}～${Math.max(...count)} 个汉字`);
 }

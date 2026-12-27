@@ -1,5 +1,5 @@
-// 三层合规声音引擎（国风古琴 BGM + 真实环境底噪 + 剧情/UI 拟音 + 地鸣/骤然抽声）
-// 兼管正文情绪演出（微震/慢吐字/细节上移）、舞台动态氛围与三日三夜章回时辰过场。
+// 声音：配乐、环境底噪、拟音，以及几处忽然静下来的地方。
+// 也管正文的轻微震动、慢吐字、画面氛围和时辰卡。都按台词触发，改字要同步改这里。
 
 const SOUND_KEY = 'zcty2026:sound:v1';
 const VOL_BGM_KEY = 'zcty2026:vol:bgm';
@@ -413,39 +413,43 @@ function playWarmFlame() {
 }
 
 export function lineMood(text) {
-  const shake = /烫！|啪的一声。一本经书掉在地上|脚下的青石板狠狠一震|脚下的木楼板轻轻颤了一下|后山深处猛地滚来一声沉闷的雪震|许照整个人猛地一晃|一道冷白剑光劈开了滂沱雨幕|轰！大殿朱漆木门|一道墨黑身影凌空掠上|轰——！|身后山风骤裂|轰然复燃/.test(text);
-  const slow = /那是灶间的油灯。方才她的袖子一动，它还怕风|这一页，还有谁看过|离她嘴唇两寸远的火苗，一下也没动|可她脚下的雪地上，空空荡荡|何安，你替我挑一个啊|你不是救不了三百弟子|那片雪刚一碰到她的睫毛|诸灯安好。$/.test(text);
+  const shake = /烫！|啪的一声。一本经书掉在地上|早课念到一半，地动了|楼板颤了一下|脚底下的砖颤了一下|夜里亥时，地又动了一回|斧子劈在木墩上|^子时，口子开了|底下轰隆隆地响|底下的地开始响了/.test(text);
+  const slow = /那是灶间的油灯。方才她的袖子一动，它还怕风|这一页，还有谁看过|离她嘴唇两寸远的火苗，一下也没动|^她脚边什么也没有|「你叫许照。」|糟了，姜汤还没熬|小安，我不记得了|^「我没开。」|裁得齐不齐|沈禾，我开门了|^「……哎。」|你嗓子哑了。」$|你是守灯的，对吧|^她在这儿站了一夜|^「诸灯安好。」$/.test(text);
   const detail = /裙摆|踩的泥|他的靴子|靴帮/.test(text);
-  const freeze = /离她嘴唇两寸远的火苗|那是灶间的油灯|这一页，还有谁看过|大雪穿过她的肩头|屏住了气|没有呼吸|可她脚下的雪地上，空空荡荡|一剑挑断了他握剑的右手手筋|竟然一个字也反驳不出来/.test(text);
+  const freeze = /离她嘴唇两寸远的火苗|那是灶间的油灯|这一页，还有谁看过|屏住了气|^她脚边什么也没有|「你叫许照。」|然后她自己站起来了|小安，我不记得了|她用他自己的剑，挑断了|^「我没开。」|你是守灯的，对吧/.test(text);
   return { shake, slow, detail, freeze };
 }
 
 const CHAPTER_MARKERS = [
   { id: 'c1', test: /我正往灯里添油/, time: '第一日 · 寅时', place: '魂灯阁' },
-  { id: 'c2', test: /雪下了一夜，山道全白了/, time: '第一日 · 卯时', place: '山道雪阶' },
-  { id: 'c3', test: /大殿里不生火/, time: '第一日 · 辰时', place: '宗门大殿' },
-  { id: 'c4', test: /散了课，孟铎/, time: '第一日 · 巳时', place: '后廊风雪' },
+  { id: 'c2', test: /雪下了一夜，山道全白了/, time: '第一日 · 卯时', place: '山道' },
+  { id: 'c3', test: /大殿里不生火/, time: '第一日 · 辰时', place: '大殿' },
+  { id: 'c4', test: /散了课，孟铎/, time: '第一日 · 巳时', place: '回廊' },
   { id: 'c5', test: /我回到灯阁，合上门/, time: '第一日 · 午时', place: '魂灯阁' },
+  { id: 'c6', test: /^下雪天，膳房挤不下/, time: '第一日 · 酉时', place: '晚饭' },
   { id: 'c7', test: /天黑得比往常早/, time: '第一日 · 戌时', place: '封山夜' },
-  { id: 'c8', test: /大雪封山的第二日/, time: '第二日 · 卯时', place: '山道雪阶' },
-  { id: 'c10', test: /我一路跑回灯阁，喘息还没定下来/, time: '第二日 · 巳时', place: '魂灯阁' },
-  { id: 'c11', test: /午时，雪势稍歇/, time: '第二日 · 午时', place: '寒泉药庐' },
-  { id: 'c12', test: /未时，我踩着雪赶到回廊尽头的雪亭/, time: '第二日 · 未时', place: '回廊雪亭' },
-  { id: 'c13', test: /申时，雪终于小了些/, time: '第二日 · 申时', place: '演武场旧松' },
-  { id: 'c14', test: /三年前的腊月，山道上还没那么多/, time: '三年前 · 腊月', place: '旧日山门' },
-  { id: 'c15', test: /回忆收束。夜风卷起碎雪/, time: '第二日 · 亥时', place: '红泥山道口' },
-  { id: 'c16', test: /连下两日的大雪，在第三日天亮前骤然停了/, time: '第三日 · 辰时', place: '山道雪坪' },
-  { id: 'c17', test: /早课草草散场/, time: '第三日 · 巳时', place: '寒泉药庐' },
-  { id: 'c18', test: /三年前的春夜，雷声滚过山巅/, time: '三年前 · 春雨夜', place: '演武场' },
-  { id: 'c20', test: /未时刚过，刚刚放晴半日的天色/, time: '第三日 · 未时', place: '宗门大殿' },
-  { id: 'c21', test: /酉时，天色彻底沉了下来/, time: '第三日 · 酉时', place: '魂灯阁' },
-  { id: 'c22', test: /戌时，暴雪遮天蔽日/, time: '第三日 · 戌时', place: '山门雪道' },
-  { id: 'c23', test: /亥时三刻，朔月阴潮如期而至|我拉着许照的手，一路跌跌撞撞冲上了后山红泥坡/, time: '第三夜 · 亥时', place: '后山红泥坡' },
-  { id: 'ce1', test: /二十三天后的上元夜，山脚下的小城/, time: '二十三日后', place: '魂灯阁' },
-  { id: 'ce2', test: /第二年上元，山下的灯市比往年更热闹/, time: '次年上元', place: '山下灯市' },
-  { id: 'ce3', test: /又是一年上元夜/, time: '多年后 · 上元', place: '魂灯阁' },
-  { id: 'ce4', test: /春初的小灯节夜里/, time: '数月后 · 春夜', place: '新址灯阁' },
-  { id: 'ce5', test: /二十三天后的上元夜。/, time: '二十三日后', place: '老松树下' },
+  { id: 'c8', test: /^第二日，雪没停/, time: '第二日 · 卯时', place: '山道' },
+  { id: 'c9', test: /早课念到一半，地动了/, time: '第二日 · 辰时', place: '大殿' },
+  { id: 'c10', test: /我跑回灯阁，只比周莹/, time: '第二日 · 巳时', place: '魂灯阁' },
+  { id: 'c11a', test: /^午时，我绕开山道/, time: '第二日 · 午时', place: '寒泉药庐' },
+  { id: 'c12a', test: /^午时，我到了雪亭/, time: '第二日 · 午时', place: '雪亭' },
+  { id: 'c11b', test: /^未时，我赶到了药庐/, time: '第二日 · 未时', place: '寒泉药庐' },
+  { id: 'c12b', test: /^未时，我赶到了雪亭/, time: '第二日 · 未时', place: '雪亭' },
+  { id: 'c13', test: /^申时，雪小了/, time: '第二日 · 申时', place: '演武场' },
+  { id: 'c14', test: /三年前的腊月，我十六岁/, time: '三年前 · 腊月', place: '魂灯阁' },
+  { id: 'c15', test: /^夜里亥时，地又动了一回/, time: '第二日 · 亥时', place: '魂灯阁' },
+  { id: 'c15b', test: /^天还没亮透，楼下有扫雪/, time: '第三日 · 卯时', place: '灯阁楼下' },
+  { id: 'c16', test: /^第三日，天晴了/, time: '第三日 · 辰时', place: '雪坪' },
+  { id: 'c17', test: /^巳时，我推开了药庐的门/, time: '第三日 · 巳时', place: '寒泉药庐' },
+  { id: 'c18', test: /三年前春天那一夜/, time: '三年前 · 春雨夜', place: '演武场' },
+  { id: 'c19', test: /^午时，孟铎在冷院门口/, time: '第三日 · 午时', place: '冷院' },
+  { id: 'c20', test: /^未时，天又阴了/, time: '第三日 · 未时', place: '大殿' },
+  { id: 'c21', test: /^酉时，天黑透了|^酉时，灯阁的楼梯/, time: '第三日 · 酉时', place: '魂灯阁' },
+  { id: 'c22', test: /^戌时，雪下得/, time: '第三日 · 戌时', place: '山口' },
+  { id: 'c23', test: /^亥时，我们上了红泥坡|^亥时三刻，红泥坡上/, time: '除夕 · 亥时', place: '红泥坡' },
+  { id: 'ce1', test: /^正月十五/, time: '正月十五', place: '上元' },
+  { id: 'ce2', test: /^九年了，又是上元/, time: '九年后', place: '上元' },
+  { id: 'ce3', test: /^三十年，说快也快/, time: '三十年后', place: '腊月' },
 ];
 
 export function triggerCue(raw) {
@@ -465,75 +469,75 @@ export function triggerCue(raw) {
     }
   }
 
-  // 1. 骤然抽声（名场面抽干配乐与环境音）
-  if (/贴着我说话，我耳朵要热半天|鼓起腮帮子|两寸远的火苗|那是灶间的油灯|这一页，还有谁看过|大雪穿过她的肩头|屏住了气|可她脚下的雪地上，空空荡荡|竟然一个字也反驳不出来|啪嗒。$/.test(text)) {
+  // 1. 骤然抽声
+  if (/贴着我说话，我耳朵要热半天|鼓起腮帮子|两寸远的火苗|那是灶间的油灯|这一页，还有谁看过|屏住了气|^她脚边什么也没有|「你叫许照。」|然后她自己站起来了|小安，我不记得了|^「我没开。」|你是守灯的，对吧|她用他自己的剑，挑断了|雪从她身上穿过去。一片/.test(text)) {
     setBgm('silence', 0, 75);
     setAmbience('silence', 0, 60);
     updateStage({ vignette: 'cold' });
   }
-  // 2. 分幕 BGM + 环境底噪 + 动态氛围
-  else if (/我正往灯里添油|三百多盏魂灯|天黑得比往常早|我一路跑回灯阁|酉时，天色彻底沉了下来/.test(text)) {
+  // 2. 每场的配乐、底噪和画面氛围
+  else if (/我正往灯里添油|三百多盏魂灯|天黑得比往常早|我跑回灯阁，只比周莹|去大殿以前，我回了一趟灯阁|^酉时，天黑透了|^天亮以后，师尊来了灯阁|匣子里是旧灯簿|^夜里亥时，地又动了/.test(text)) {
     setBgm('tower', 0.58, 1200);
     setAmbience('tower', 0.42, 900);
     updateStage({ fx: 'embers', vignette: 'soft' });
-  } else if (/雪下了一夜|大雪封山的第二日|连下两日的大雪/.test(text)) {
+  } else if (/雪下了一夜|^天还没亮透，楼下有扫雪|^第二日，雪没停|^第三日，天晴了/.test(text)) {
     setBgm('tower', 0.54, 1200);
     setAmbience('snow', 0.44, 900);
-    updateStage({ fx: 'snow', vignette: 'soft' });
-  } else if (/姜汤|热气扑在我脸上|三年前的腊月，山道上还没那么多|申时，雪终于小了些/.test(text) && !/灯市|再也没有人|没放糖|最后一碗姜汤|手烫出泡/.test(text)) {
+    updateStage({ fx: /天晴/.test(text) ? 'calm' : 'snow', vignette: 'soft' });
+  } else if (/捧给我一碗姜汤|三年前的腊月，我十六岁|^申时，雪小了|那你跟我说说话|除夕不能空着肚子|那我陪你守到天亮/.test(text)) {
     setBgm('warmth', 0.62, 1400);
     setAmbience('snow', 0.24, 1000);
     updateStage({ fx: 'warm', vignette: 'warm' });
-  } else if (/大殿里不生火|早课念到一半|午时，雪势稍歇|早课草草散场|未时刚过，刚刚放晴半日的天色/.test(text)) {
+  } else if (/大殿里不生火|^下雪天，膳房挤不下|早课念到一半，地动了|^午时，我绕开山道|^未时，我赶到了药庐|^巳时，我推开了药庐的门|^未时，天又阴了|^三十年，说快也快|戌时三刻，我一个人去了大殿/.test(text)) {
     setBgm('hall', 0.6, 1200);
     setAmbience('snow', 0.26, 900);
     updateStage({ fx: 'calm', vignette: 'tense' });
-  } else if (/散了课，孟铎|未时，我踩着雪赶到回廊尽头的雪亭|我推开竹门走出来时，孟铎/.test(text)) {
+  } else if (/散了课，孟铎|^午时，我到了雪亭|^未时，我赶到了雪亭|^午时，孟铎在冷院门口/.test(text)) {
     setBgm('hall', 0.62, 1100);
     setAmbience('snow', 0.46, 850);
     updateStage({ fx: 'snow', vignette: 'tense' });
-  } else if (/她没有甩开我的手，反而自己把青袖往上挽了半寸|回忆收束。夜风卷起碎雪|三年前的春夜，雷声滚过山巅/.test(text)) {
-    setBgm('farewell', 0.64, 1300);
+  } else if (/就听见有人敲门|她站在门槛外头，一身的雪|天快亮的时候，我开了门|三年前春天那一夜|第七盏，暗半寸，添油二滴，复明。」$/.test(text)) {
+    setBgm('farewell', 0.6, 1300);
     setAmbience('snow', 0.4, 900);
-    updateStage({ fx: 'blizzard', vignette: 'cold' });
-  } else if (/戌时，暴雪遮天蔽日|一道墨黑身影凌空掠上|亥时三刻，朔月阴潮如期而至|轰然复燃/.test(text)) {
+    updateStage({ fx: 'snow', vignette: 'cold' });
+  } else if (/^戌时，雪下得|各位师兄弟，过年好|^子时，口子开了|底下的地开始响了/.test(text)) {
     setBgm('clash', 0.64, 1050);
     setAmbience('snow', 0.6, 800);
     updateStage({ fx: 'blizzard', vignette: 'tense' });
-  } else if (/我拉着许照的手，一路跌跌撞撞冲上了后山红泥坡|许照轻轻挣开了我的手/.test(text)) {
+  } else if (/^亥时，我们上了红泥坡|^亥时三刻，红泥坡上/.test(text)) {
     setBgm('farewell', 0.66, 1300);
-    setAmbience('snow', 0.62, 850);
+    setAmbience('snow', 0.5, 850);
     updateStage({ fx: 'rift', vignette: 'cold' });
-  } else if (/那一夜子时，后山红泥坡的裂隙彻底合死了|那一夜之后，裂隙彻底安分了|第二年上元，山下的灯市/.test(text)) {
+  } else if (/^正月十五，周莹端了|^正月十五，我下了山|^九年了，又是上元|天快亮的时候，许照说想走走/.test(text)) {
     setBgm('farewell', 0.6, 1500);
     setAmbience('tower', 0.28, 1000);
     updateStage({ fx: 'embers', vignette: 'soft' });
-  } else if (/春初的小灯节夜里|二十三天后的上元夜。|大雪终于彻底停了/.test(text)) {
+  } else if (/^正月十五，上元|^正月十五，山门没有关|^然后，它着了/.test(text)) {
     setBgm('reunion', 0.66, 1600);
     setAmbience('silence', 0, 1000);
     updateStage({ fx: 'warm', vignette: 'warm' });
   }
 
-  // 3. 精准剧情拟音
-  if (/脚下的青石板狠狠一震|脚下的木楼板轻轻颤了一下|后山深处猛地滚来一声沉闷的雪震|脚下青砖隐隐一震|许照整个人猛地一晃|整个后山红泥坡剧烈震颤/.test(text)) {
+  // 3. 拟音
+  if (/早课念到一半，地动了|楼板颤了一下|脚底下的砖颤了一下|后山闷闷地响了一声|夜里亥时，地又动了一回|地动的时候，三百多盏灯|底下的地开始响了|^子时，口子开了|底下轰隆隆地响/.test(text)) {
     playQuake();
-  } else if (/烫！|啪的一声|摔碎在地|身后山风骤裂|轰！大殿朱漆木门|轰——！|哐当一声脆响/.test(text)) {
+  } else if (/烫！|啪的一声|斧子劈在木墩上|扑通一声跪倒/.test(text)) {
     playSfxFile('thud', 0.84);
-  } else if (/灯簿翻到新的一页|八个字，我写了很久|灯簿摊在桌上|按在封皮上|将随身那本青布灯簿|合上手中厚重的灯簿/.test(text)) {
+  } else if (/灯簿翻到新的一页|八个字，我写了很久|把灯簿推回我面前|我把灯簿合上了|把灯簿翻开，一笔一笔写|我裁了三回。头两回，手抖。$/.test(text)) {
     playSfxFile('page', 0.72);
-  } else if (/石阶上有个人|一路跌跌撞撞冲上|跑下石阶|踏雪追至|踩着齐膝深的积雪/.test(text)) {
+  } else if (/石阶上有个人|我一路跑回灯阁|楼梯响了|雪下得看不见路/.test(text)) {
     playSfxFile('snow', 0.62);
-  } else if (/递过来一碗姜汤|舀起一勺|倒掉|冷茶尽数泼在了/.test(text)) {
+  } else if (/捧给我一碗姜汤|雪水顺着袖子往下淌|往我那盏灯里倒/.test(text)) {
     playSfxFile('pour', 0.6);
-  } else if (/推开灯阁的木窗|推开了寒泉药庐|转身拉开了门闩|木门合上|推开了冲满暴雪的灯阁木门/.test(text)) {
+  } else if (/推开一线窗|去推窗，看后山|我推开了药庐的门|^门开了|我开了门。$|把门拉开|推开了门。$/.test(text)) {
     playSfxFile('door', 0.66);
-  } else if (/钟绳就垂在窗外|三声沉闷急促的执法聚众铁钟|青铜古钟长鸣/.test(text)) {
+  } else if (/钟绳就垂在窗外|^钟响了/.test(text)) {
     playSfxFile('bell', 0.78);
   } else if (/火折子/.test(text)) {
     playSpark(0.28);
-  } else if (/剑光劈开了|长剑清啸出鞘|一道墨黑身影凌空掠上|山下风雪里隐约传来孟铎长剑/.test(text)) {
+  } else if (/左手拔剑|她用他自己的剑，挑断了|剑还在响/.test(text)) {
     playSword();
-  } else if (/轰然复燃|暖黄色的灯火冲天而起|那片雪刚一碰到她的睫毛/.test(text)) {
+  } else if (/灯芯红了一下|^然后，它着了|还没碰着，它就化了/.test(text)) {
     playWarmFlame();
   }
 }
