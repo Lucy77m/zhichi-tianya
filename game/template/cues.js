@@ -589,9 +589,8 @@ export function isStageSynced() {
 }
 
 // ---------- 静默场景图预加载 ----------
-const TITLE_PRELOAD_ART = [
-  'lotus', 'embers', 'ink', 'cold', 'kitchen', 'ginger', 'hands', 'look_back',
-];
+// 标题页只先取开场头两张，其余等玩家点了开始，由第一章的清单接着取。
+const TITLE_PRELOAD_ART = ['lotus', 'embers'];
 
 const CHAPTER_ART = {
   c1: ['lotus', 'embers', 'ink', 'cold', 'kitchen', 'snow_steps', 'ginger', 'hands', 'look_back'],

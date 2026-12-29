@@ -1,3 +1,4 @@
+import { About } from '../../../about.js';
 import { Journal, readRouteMeta, readRoutes, startRunMetrics } from '../../../journal.js';
 import {
   playTitleAtmosphere,
@@ -14,6 +15,7 @@ export const parts = [];
 
 function Cover({ onStart, onContinue, canContinue, enableContinue, onOpenLoad, onOpenOptions, playSe, backgroundUrl }) {
   const [reading, setReading] = useState(false);
+  const [about, setAbout] = useState(false);
   const [routes, setRoutes] = useState(readRoutes);
   const resume = enableContinue && canContinue;
 
@@ -82,8 +84,10 @@ function Cover({ onStart, onContinue, canContinue, enableContinue, onOpenLoad, o
             resume && action('重来', startFresh),
             action('读档', onOpenLoad),
             routes.length > 0 && action('回望', () => { setRoutes(readRoutes()); setReading(true); }),
-            action('设置', onOpenOptions))),
-        h('p', { className: 'audioHint' }, '建议开启声音，伴雪夜古琴细读')));
+            action('设置', onOpenOptions),
+            action('关于', () => setAbout(true)))),
+        h('p', { className: 'audioHint' }, '建议开启声音，伴雪夜古琴细读')),
+    about && h(About, { onClose: () => setAbout(false) }));
 }
 
 export default function Title(props) {

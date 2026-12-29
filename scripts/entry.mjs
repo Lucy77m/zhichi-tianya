@@ -45,19 +45,35 @@ async function sceneData(game) {
   return JSON.stringify(Object.fromEntries(entries)).replaceAll('<', '\\u003c');
 }
 
+// 界面模块一层套一层，浏览器要读完上一层才知道下一层。先列出来，让它们和引擎一起下载。
+async function modulePreloads(game) {
+  const dir = join(game, 'template');
+  const { screens } = JSON.parse(await readFile(join(dir, 'template.json'), 'utf8'));
+  const list = (await readdir(dir)).filter(name => /\.m?js$/.test(name));
+  for (const [screen, variant] of Object.entries(screens)) {
+    // index.js 由引擎带着版本号请求，这里不列，免得下两遍。
+    for (const name of await readdir(join(dir, 'screens', screen, variant))) {
+      if (/\.m?js$/.test(name) && name !== 'index.js') list.push(`screens/${screen}/${variant}/${name}`);
+    }
+  }
+  return list.sort().map(name => `\n    <link rel="modulepreload" href="./game/template/${name}" />`).join('');
+}
+
 const ORIENT_HTML = `<div id="lantern-orient" role="dialog" aria-modal="true" aria-label="建议横屏游玩" hidden>
       <div class="orientCard">
         <div class="orientSeal" aria-hidden="true">灯</div>
         <svg class="orientIcon" viewBox="0 0 88 88" aria-hidden="true">
           <rect x="24" y="14" width="40" height="60" rx="6" fill="none" stroke="currentColor" stroke-width="2.4" />
           <circle cx="44" cy="66" r="2.4" fill="currentColor" />
+          <g transform="matrix(-1 0 0 1 88 0)">
           <path d="M68 24c7 6 11 15 10 25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
           <path d="M74 44l4 6 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
         </svg>
         <h2>横执灯卷 · 观画更佳</h2>
         <p>请将手机横过来，伴古琴雪夜全屏细读</p>
-        <p id="lantern-orient-tip" class="orientTip">横过来也不转？多半是手机锁着竖屏，把方向锁定关掉就好。</p>
-        <button type="button" id="lantern-orient-skip">仍要竖屏试看</button>
+        <p class="orientTip">手机锁着竖屏也不要紧。点下面这个，画面会先横过来，再把手机往左横着拿。</p>
+        <button type="button" id="lantern-orient-skip">锁着竖屏，也横着看</button>
       </div>
     </div>
     <script>
@@ -66,15 +82,6 @@ const ORIENT_HTML = `<div id="lantern-orient" role="dialog" aria-modal="true" ar
         const skip = document.getElementById('lantern-orient-skip');
         if (!el || !skip) return;
         let dismissed = false;
-        const tip = document.getElementById('lantern-orient-tip');
-        const ua = navigator.userAgent;
-        const ios = /iPhone|iPad|iPod/i.test(ua);
-        const lock = ios ? '从屏幕右上角往下划，点一下带锁的圆圈，关掉竖排方向锁定' : '从屏幕顶上往下划，打开自动旋转';
-        if (/MicroMessenger/i.test(ua)) {
-          tip.textContent = '横过来也不转？' + lock + '。微信里还不行，就点右上角三个点，换浏览器打开。';
-        } else if (ios) {
-          tip.textContent = '横过来也不转？' + lock + '。';
-        }
         const isTouch = () => (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
         const sync = () => {
           const portraitPhone = window.innerHeight > window.innerWidth && window.innerWidth <= 900 && isTouch();
@@ -137,6 +144,8 @@ function launch(html) {
       </div>
     </div>
     <script>
+      // 本作只有中文。引擎要等 config.txt 到了才知道，那一下没取到就会弹出选语言的面板盖住标题页。
+      try { localStorage.getItem('lang') ?? localStorage.setItem('lang', '0'); } catch {}
       (() => {
         const slow = document.getElementById('lantern-load-slow');
         const retry = document.getElementById('lantern-load-retry');
@@ -167,6 +176,7 @@ function launch(html) {
 export async function makeEntry(engine, game, { publicUrl = process.env.PUBLIC_URL || '' } = {}) {
   const scenes = await sceneData(game);
   const shareMeta = buildShareMeta(publicUrl);
+  const preloads = await modulePreloads(game);
   const html = await readFile(join(engine, 'index.html'), 'utf8');
   const sheet = html.match(/<link rel="stylesheet" crossorigin href="\.\/(assets\/index-[\w-]+\.css)">/);
   if (!sheet || !html.includes('lib/live2d.min.js') || !html.includes('PRESS THE SCREEN TO START')) {
@@ -229,7 +239,7 @@ export async function makeEntry(engine, game, { publicUrl = process.env.PUBLIC_U
     .replace(sheet[0], () => `<style>${css}</style>
     <link rel="stylesheet" href="./game/reading.css" />
     <link rel="preload" as="font" href="./game/template/assets/story.woff2" type="font/woff2" crossorigin />
-    <link rel="preload" as="image" href="./game/background/snow_steps.webp" />`)
+    <link rel="preload" as="image" href="./game/background/snow_steps.webp" />${preloads}`)
     // 本篇没有 Live2D 模型，不发起 SDK 请求。
     .replace("loadIifePlugin('lib/live2d.min.js')", 'false')
     .replace("loadIifePlugin('lib/live2dcubismcore.min.js')", 'false');

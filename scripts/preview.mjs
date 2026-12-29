@@ -7,10 +7,11 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2);
@@ -62,6 +63,13 @@ const types = {
   '.wav': 'audio/wav',
 };
 
+// 发行目录不会变，脚本和文字类文件压缩一次就留着。图片、音乐和字体本来就是压缩过的。
+const packed = new Map();
+async function gzipped(file) {
+  if (!packed.has(file)) packed.set(file, gzipSync(await readFile(file)));
+  return packed.get(file);
+}
+
 const server = createServer(async (req, res) => {
   const fail = (code) => res.writeHead(code, { 'Content-Type': 'text/plain' }).end(String(code));
   if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405);
@@ -89,14 +97,19 @@ const server = createServer(async (req, res) => {
     }
     const info = await stat(file);
     if (!info.isFile()) return fail(404);
+    const textual = dist && /\.(html|js|mjs|css|scss|txt|json|svg)$/.test(file);
+    const small = textual && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '') ? await gzipped(file) : null;
     res.writeHead(200, {
       'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream',
-      'Content-Length': info.size,
+      'Content-Length': small ? small.length : info.size,
+      ...(textual && { Vary: 'Accept-Encoding' }),
+      ...(small && { 'Content-Encoding': 'gzip' }),
       // 同一幅图会被预取、舞台和背景分别请求；音频也会在切曲后复用缓存。仅短暂缓存静态素材，脚本与样式始终重新验证。
       'Cache-Control': path.startsWith('/assets/') && !path.startsWith('/assets/index-') ? 'max-age=86400'
         : /\.(webp|woff2|mp3|png|jpg|jpeg)$/.test(path) ? 'private, max-age=300' : 'no-cache',
     });
     if (req.method === 'HEAD') return res.end();
+    if (small) return res.end(small);
     createReadStream(file).on('error', () => res.destroy()).pipe(res);
   } catch {
     fail(404);

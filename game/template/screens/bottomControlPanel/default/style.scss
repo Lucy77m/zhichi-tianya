@@ -150,6 +150,8 @@
   .BottomControlPanel_moreBtn { display: inline-flex; }
   .BottomControlPanel_button { height: 80px; padding: 0 32px; }
   .BottomControlPanel_button[data-action="ledger"] { padding: 0 34px; margin-right: 4px; }
+  /* 看着不变，按得到的范围上下各放宽一截。再往上会挡住点击读下一句。 */
+  .BottomControlPanel_button::after { content: ""; position: absolute; inset: -44px -5px -8px; }
   .BottomControlPanel_button_icon { display: none; }
   .BottomControlPanel_button_text { font-size: 46px; }
   .BottomControlPanel_drawer {
@@ -167,7 +169,7 @@
     z-index: 12;
   }
   .BottomControlPanel_drawerItem {
-    padding: 18px 34px;
+    padding: 28px 34px;
     text-align: center;
     font: 44px "灯阁宋体", "思源宋体", serif;
     letter-spacing: .16em;

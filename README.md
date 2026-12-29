@@ -11,7 +11,7 @@
 
 ## 开始试玩
 
-**在线直玩**　电脑和手机浏览器直接打开 [https://zhichi-tianya.cloud.run](https://zhichi-tianya.cloud.run) 即可游玩（推荐横屏并开启声音）。
+**在线玩**　打开 https://zhichi-tianya.pages.dev ，电脑和手机都可以，手机请横过来。
 
 **下载就能玩**　到 [Releases](https://github.com/Lucy77m/zhichi-tianya/releases) 下载压缩包，解压后按里面的「试玩说明.txt」操作，离线也能玩。
 

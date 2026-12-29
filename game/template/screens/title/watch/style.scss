@@ -128,7 +128,7 @@
   align-items: center;
   margin-top: 22px;
 }
-.other button { position: relative; }
+.front .other button { position: relative; padding-inline: 30px 22px; }
 .other button + button::before {
   position: absolute;
   left: -4px;

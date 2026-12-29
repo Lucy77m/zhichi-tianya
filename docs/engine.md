@@ -44,6 +44,8 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 - **书卷风回想页**使用 `game/template/screens/backlog/watch`，与正文共用 `game/template/speakers.js` 的 8 色角色名牌与菱形微印，点击「回此句」时联动 `ledger.js` 回溯时辰并触发 `cues.js` 音画与舞台状态同步。
 - **桌面快捷键**：阅读态 `L`/`B` 开关随身灯簿，`M` 静音与开声（与底栏「静音」、设置页总开关是同一个状态）；灯签页 `1`～`4` 选甲乙丙丁；对质页 `Enter` 提交亮证或推进；`Escape` 统一关闭灯簿、更多抽屉、回想、画卷、古琴留声室、命途图、简报与题跋弹窗。
 - **标题页直达重走**：`scripts/entry.mjs` 的 `sceneFetcher` 在消费 `window.__ZCTY_JUMP__` 时按 10 位路线码动态合成前置 `setVar` + `changeScene`，配合 `ledger.js` 的 `seedLedgerForJump()` 与 `cues.js` 的 `syncStageForJump()` 让标题页「回望」与「命途图」直达各个分支节点，不新增冗余 `.txt` 场景文件。平时七处；走到过借火或再点的（`path` 为 4）多一处红泥坡，别的路线看不到这个名字。在回望里从命途图点了另一趟的节点，也走这条路，换上那一趟的决定。
+- **「关于」页**（`game/template/about.js`）从标题页打开，写明 AI 插图、古琴与音效的作者和许可、进度存在哪里、怎么给作者留言。版本号和留言地址是文件开头的 `VERSION` 与 `FEEDBACK`，换成问卷或群号只改那里。
+- **标题页只取必需的**：界面模块由 `entry.mjs` 的 `modulePreloads` 提前列给浏览器，和引擎一起下载；图片只预取开场两张，其余等点了开始，由 `cues.js` 的 `CHAPTER_ART.c1` 接着取。
 - **设置页使用 `options/watch`**。三档字号、三种字体、底色和播放参数走原有设置接口；古琴/环境/拟音三轨音量滑块松手或点击「试听」即时发声试听（静音状态下短暂淡入 2 秒后平滑还原）。存读档界面 `slots.js` 按六格一页排版，每格顶上写第几日、时辰和地点（`ledger.js` 的 `resolveTimePlaceForSave`），按原始槽位号读写，仍由 WebGAL 处理覆盖确认、导出和导入。存档管理里「导出 / 导入」只管引擎数据；「完整备份」（`fullBackup.js`）把引擎存档和全部 `zcty2026:` 本机数据装进一个文件，前半截和引擎导出的格式相同，新旧文件两边都认。导入前整份验过，存档换成文件里的，点亮过的灯两边合并。
 - `game/template/journal.js` 把读完的路线码记到本站浏览器的 `zcty2026:routes:v4`，同一组合只保留最新一条。五结局全亮时点亮「五灯皆明 · 题跋」收束笺与致谢；底栏收纳「生成藏书票」（`shareCard.js`，在本机画一张 900×1420 的 PNG，页面有正式 `canonical` 才印网址）、「复制简报」（纯本地 `sessionStorage` 统计本趟用时与药庐/大殿对质试错次数，附 `docs/playtest.md` 盲测三问）、「命途图」（`game/template/routeMap.js`，聚合全部已通路线码展示四卷脉络，未走节点统一隐为「未曾行至」防剧透，已行锚点支持一键重走，红泥坡挂在借火和再点两格上）、「古琴留声」（`game/template/musicRoom.js` 试听全部 8 首原曲）与「此行画卷」（全屏赏画支持触屏左右横滑切幅）。WebGAL 自己保存游戏进度。换域名、浏览器或清站点数据会影响读取。
 - `game/template/ledger.js` 是随身灯簿，记疑点和 6 人人物志，疑点录支持按日筛选（`全部 / 第一日 / 第二日 / 第三日`，仅计本趟已录数不露总分母），人物志对本趟新添条目加淡朱色「新录」小印。对质舞台（`choose/watch/activities.js`）左侧显示已破脉络签（药庐 2 问 / 大殿 3 问），右侧支持在「灯簿证物 / 人物志（只读参考）」间切换。灯簿按台词触发并存在浏览器里，不随 WebGAL 存档走；每换一个时辰按剧情时间对一次账，读旧档或重回时收起以后才知道的线索。改动被匹配的台词时，要同步改这里的规则。`cues.js` 的配乐、音效、时辰卡、道具特写也按台词触发，同样要对。
@@ -72,31 +74,42 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 ## 发行目录
 
+> 正式网址是 `https://zhichi-tianya.pages.dev`（Cloudflare Pages，2026-12-30 起）。旧址 `https://zhichi-tianya.cloud.run` 停在 `v1.0.0`，在 Google Cloud Run 上，国内测不通；玩家进度跟着网址走，旧址上的进度要用「完整备份」搬过来。
+
+`preview.mjs --dist` 会压缩脚本、样式和文本再发出去；图片、音乐、字体本来就压过，照原样发。
+
 执行 `npm ci` 后运行 `npm run build` 生成静态目录 `dist/`（内含 Cloudflare Pages 防缓存头 `_headers`），或用 `npm run package` 同时生成离线 ZIP。运行 `npm run preview` 测发行目录。打包只带运行需要的引擎资源、游戏、许可和入口适配源码；`game/template/screens/` 只带 `template.json` 里启用的十二套界面，附赠样式留在仓库里不进成品。ZIP 另附本地预览脚本和说明。构建工具 `fflate` 仅用于打包 ZIP，不参与游戏运行。
 
-### Cloud Run 在线部署（当前线上版）
+### 上线步骤（Cloudflare Pages）
 
-当前正式线上地址为 [https://zhichi-tianya.cloud.run](https://zhichi-tianya.cloud.run)（Google Cloud 项目 `still-anvil-44flp`，区域 `asia-south1`，服务名 `zhichi-tianya`）。
+上线前先得到用户同意。
 
-更新线上版本步骤：
+1. 带正式网址打包，分享卡片要用完整链接。不带 `PUBLIC_URL` 时用相对路径，适合本地试玩和离线包。
+
+   ```powershell
+   $env:PUBLIC_URL = 'https://zhichi-tianya.pages.dev'
+   npm run build
+   Remove-Item Env:PUBLIC_URL
+   ```
+
+2. 上传。没有登录时，先请用户运行 `npx --yes wrangler@4.177.0 login --scopes account:read user:read pages:write`，由用户在浏览器里点允许。
+
+   ```powershell
+   npx --yes wrangler@4.177.0 pages deploy dist --project-name zhichi-tianya --branch main --commit-dirty=true
+   ```
+
+3. 等一两分钟再自检：刚发布时，Cloudflare 可能还给旧首页，个别请求会超时（522）。逐个文件和 `dist/` 比对，再用真浏览器开局。
+
+`dist/_headers` 管缓存：引擎和界面每次先核对有没有变，没变就不重下；字体存五分钟；画和音乐存一天，所以换图换曲最多晚一天看到。`dist/404.html` 必须在，否则不存在的文件会拿到整个首页。
+
+### 旧址 Cloud Run（停在 v1.0.0，不再更新）
+
+旧址是 [https://zhichi-tianya.cloud.run](https://zhichi-tianya.cloud.run)（Google Cloud 项目 `still-anvil-44flp`，区域 `asia-south1`，服务名 `zhichi-tianya`）。
+
+万一要更新旧址：
 1. 安装依赖并带正式网址构建：`npm ci && PUBLIC_URL=https://zhichi-tianya.cloud.run npm run build && npm prune --omit=dev`
 2. 仓库根目录的 `Procfile` 会以 `node scripts/preview.mjs --dist --lan` 直接提供 `dist/` 静态文件，`.gcloudignore` 只上传运行所需文件。
 3. 使用 `CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy zhichi-tianya --project=still-anvil-44flp --source . --no-build --base-image=nodejs22 --run-upload --region=asia-south1 --allow-unauthenticated --labels=managed-by=antigravity --max=1 --no-cpu-boost --quiet` 发布新版。
-
-### Cloudflare Pages 手动上线步骤（含 `PUBLIC_URL` 用法）
-
-也可部署至 Cloudflare Pages 等纯静态托管，按下面 3 步操作即可（无需服务器）：
-
-1. **带正式网址打包**：把你的正式 `https://` 网址填进环境变量 `PUBLIC_URL` 再构建，这样分享到微信、QQ、X 等平台时，封面图和网址声明会自动写成完整的绝对链接。
-   - Windows PowerShell：
-     ```powershell
-     $env:PUBLIC_URL = 'https://你的站点地址.pages.dev'
-     npm run build
-     Remove-Item Env:PUBLIC_URL
-     ```
-   - 不传 `PUBLIC_URL` 时保持相对路径 `./game/og-cover.jpg`，适合本地试玩和离线压缩包。
-2. **上传 `dist/` 目录**：登录 [Cloudflare Pages](https://dash.cloudflare.com/)，新建项目选择「Direct Upload（直接上传资源）」，把整个 `dist/` 文件夹拖进去部署。`dist/_headers` 会自动生效：首页、入口 HTML 与 Service Worker 始终检查更新，画卷、古琴音频和字库走长期缓存，后续更新版本玩家刷新即得新版。
-3. **上线后自检**：用电脑和手机打开线上链接，确认能秒开进入标题页、古琴与风雪音正常发声，且分享卡片能正确抓到封面图。
 
 ## 素材来源登记
 
@@ -135,7 +148,7 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 | `game/audio/se_thud.mp3` | 经书掉落与砚台摔碎闷响 | gregoryweir @ Wikimedia Commons (`Dull_thud.ogg`)，Public Domain |
 | `game/audio/se_bell.mp3` | 青铜古钟回响（降调延音处理） | Matutinho @ Wikimedia Commons (`Barrierenglocke_gross_Bronze_Ob_00934.ogg`)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `game/audio/se_note.mp3`、`se_click.mp3` | 灯簿新录古琴泛音与灯签轻拨反馈 | Charlie Huang @ Wikimedia Commons (`Fanyin.ogg` / `Ceshang_diao.ogg`)，Public Domain |
-| `game/template/cues.js`、`ledger.js`、`speakers.js`、`musicRoom.js`、`routeMap.js`、`shareCard.js`、`fullBackup.js`、`textbox/black/breathing.js`、`stageProp.js` | 三层声音与 Web Audio 程序合成拟音（含铜铃、裁纸、吹灯、对质击破/驳回、设置页音量试听）、音画全状态同步、舞台氛围/年代暗角/分情绪镜头/5 处纸墨器物特写、场景图预加载、随身灯簿、防剧透书卷命途图、古琴留声室、藏书票、完整备份、标点气口；踏雪、剪灯花、炭火、帘子、碗、落笔、心跳、滴油的声音均为程序合成 | 本项目自研代码 |
+| `game/template/cues.js`、`ledger.js`、`speakers.js`、`musicRoom.js`、`routeMap.js`、`shareCard.js`、`fullBackup.js`、`about.js`、`textbox/black/breathing.js`、`stageProp.js` | 三层声音与 Web Audio 程序合成拟音（含铜铃、裁纸、吹灯、对质击破/驳回、设置页音量试听）、音画全状态同步、舞台氛围/年代暗角/分情绪镜头/5 处纸墨器物特写、场景图预加载、随身灯簿、防剧透书卷命途图、古琴留声室、藏书票、完整备份、标点气口；踏雪、剪灯花、炭火、帘子、碗、落笔、心跳、滴油的声音均为程序合成 | 本项目自研代码 |
 | `game/icon.svg`、`apple-touch-icon.png`、`og-cover.jpg` | 网页图标、iOS 主屏图标（180×180）与社交分享封面（1200×630） | 本项目自绘矢量图及基于 `snow_steps.webp` 合成 |
 | `black.svg` | 片名底色 | 本项目自制纯色 |
 | `game/template/assets/story.woff2` | 灯阁宋体 | [Noto Serif CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Serif)，SIL OFL 1.1 子集 |
@@ -143,7 +156,7 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 | `game/template/assets/title.woff2` | 题字 | [马善政楷书](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，SIL OFL 1.1 子集 |
 | `game/template/` 官方模板与改写部分、`game/animation/`、`game/userStyleSheet.css` | 界面及演出 | [OpenWebGAL/WebGAL 4.7.1](https://github.com/OpenWebGAL/WebGAL/tree/4.7.1)，MPL-2.0 |
 
-三份字库的版权和许可文本在 `game/template/assets/*-OFL.txt`。不分发原始整套 TTF。引擎与改写的模板沿用 MPL-2.0。此分支只供试玩，未公开部署。
+三份字库的版权和许可文本在 `game/template/assets/*-OFL.txt`。不分发原始整套 TTF。引擎与改写的模板沿用 MPL-2.0。
 
 ## 追加文字时检查字体
 

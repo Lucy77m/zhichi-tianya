@@ -71,6 +71,8 @@ async function generate(output) {
   await copyTo(output, 'game/manifest.json', 'manifest.json');
   await copyTo(output, 'licenses');
   await copyTo(output, 'scripts/entry.mjs', 'licenses/scripts/entry.mjs');
+// 文件名不随内容变，不能让浏览器长期存着，否则更新后老玩家会缺字或拿到旧脚本。
+// 没写到的文件（引擎、界面、字体）走 Cloudflare 默认规则：每次先问一声，没变就不重下。
 const CF_HEADERS = `/
   Cache-Control: no-cache, must-revalidate
 /index.html
@@ -79,19 +81,23 @@ const CF_HEADERS = `/
   Cache-Control: no-cache, must-revalidate
 /manifest.json
   Cache-Control: no-cache, must-revalidate
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-/game/background/*
-  Cache-Control: public, max-age=2592000
-/game/bgm/*
-  Cache-Control: public, max-age=2592000
-/game/audio/*
-  Cache-Control: public, max-age=2592000
 /game/template/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=300
+/game/background/*
+  Cache-Control: public, max-age=86400
+/game/bgm/*
+  Cache-Control: public, max-age=86400
+/game/audio/*
+  Cache-Control: public, max-age=86400
 `;
 
   await writeFile(join(output, '_headers'), CF_HEADERS);
+  // 没有这一页，Cloudflare 会拿整个首页去答复不存在的文件。
+  await writeFile(join(output, '404.html'), `<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>咫尺天涯</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0c1119;color:#f2e9da;font:18px serif;text-align:center">
+<p>这里没有灯。<br><br><a href="/" style="color:#ffd794">回到标题页</a></p>
+`);
   await writeFile(join(output, runtimePath), runtime);
   await writeFile(join(output, 'webgal-serviceworker.js'), await makeServiceWorker(engineDir, runtime));
   await writeFile(join(output, 'index.html'), await makeEntry(engineDir, game));
