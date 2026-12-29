@@ -74,9 +74,18 @@ WebGAL 4.7.1 的 `loadGameFromStageData` 在场景文件返回前就会显示存
 
 执行 `npm ci` 后运行 `npm run build` 生成静态目录 `dist/`（内含 Cloudflare Pages 防缓存头 `_headers`），或用 `npm run package` 同时生成离线 ZIP。运行 `npm run preview` 测发行目录。打包只带运行需要的引擎资源、游戏、许可和入口适配源码；`game/template/screens/` 只带 `template.json` 里启用的十二套界面，附赠样式留在仓库里不进成品。ZIP 另附本地预览脚本和说明。构建工具 `fflate` 仅用于打包 ZIP，不参与游戏运行。
 
+### Cloud Run 在线部署（当前线上版）
+
+当前正式线上地址为 [https://zhichi-tianya.cloud.run](https://zhichi-tianya.cloud.run)（Google Cloud 项目 `still-anvil-44flp`，区域 `asia-south1`，服务名 `zhichi-tianya`）。
+
+更新线上版本步骤：
+1. 安装依赖并带正式网址构建：`npm ci && PUBLIC_URL=https://zhichi-tianya.cloud.run npm run build && npm prune --omit=dev`
+2. 仓库根目录的 `Procfile` 会以 `node scripts/preview.mjs --dist --lan` 直接提供 `dist/` 静态文件，`.gcloudignore` 只上传运行所需文件。
+3. 使用 `CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy zhichi-tianya --project=still-anvil-44flp --source . --no-build --base-image=nodejs22 --run-upload --region=asia-south1 --allow-unauthenticated --labels=managed-by=antigravity --max=1 --no-cpu-boost --quiet` 发布新版。
+
 ### Cloudflare Pages 手动上线步骤（含 `PUBLIC_URL` 用法）
 
-准备发公网时，按下面 3 步操作即可（纯静态托管，无需服务器）：
+也可部署至 Cloudflare Pages 等纯静态托管，按下面 3 步操作即可（无需服务器）：
 
 1. **带正式网址打包**：把你的正式 `https://` 网址填进环境变量 `PUBLIC_URL` 再构建，这样分享到微信、QQ、X 等平台时，封面图和网址声明会自动写成完整的绝对链接。
    - Windows PowerShell：

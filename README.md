@@ -11,6 +11,8 @@
 
 ## 开始试玩
 
+**在线直玩**　电脑和手机浏览器直接打开 [https://zhichi-tianya.cloud.run](https://zhichi-tianya.cloud.run) 即可游玩（推荐横屏并开启声音）。
+
 **下载就能玩**　到 [Releases](https://github.com/Lucy77m/zhichi-tianya/releases) 下载压缩包，解压后按里面的「试玩说明.txt」操作，离线也能玩。
 
 **从源码运行**　电脑需要 Node.js 18 或更高版本。首次运行会自动下载并核对 WebGAL 4.7.1，下载失败时见[引擎说明](docs/engine.md)。
