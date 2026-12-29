@@ -2,7 +2,7 @@
 // node scripts/check-browser.mjs                       五个结局各走一条（桌面）
 // node scripts/check-browser.mjs 1111111115 --phone    手机横屏，触屏点击
 // node scripts/check-browser.mjs --all                 全部代表路线
-// 可加：--save 存读档  --replay 七处重回（可只测几处：--replay=核灯,大殿）  --large 大字号  --shots 截图  --dev 测源文件而不是 dist/
+// 可加：--save 存读档  --replay 各处重回，上过红泥坡的路线有八处（可只测几处：--replay=核灯,大殿）  --large 大字号  --shots 截图  --dev 测源文件而不是 dist/
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -26,7 +26,8 @@ const dir = here('../.downloads/shots/' + (phone ? 'phone' : 'desktop'));
 mkdirSync(dir, { recursive: true });
 
 const REPLAYS = [['灯阁', 'ji'], ['早课', 'anhao'], ['回廊', 'gaosu'], ['核灯', 'zhou_warn'], ['敲门', 'xin_trust'],
-  ['药庐', 'present_linsu_ok'], ['大殿', 'present_hall_ok']];
+  ['药庐', 'present_linsu_ok'], ['大殿', 'present_hall_ok'],
+  ['红泥坡', 'jie_relight']];
 const WRONG = '第七盏灯灭'; // 两场对质都不认的证物
 const SAVE_AT = '往常我只消答四个字';
 const LEDGER = 'zcty2026:ledger:v3';
@@ -56,7 +57,8 @@ function readScreen() {
   if (el('.journal')) return { type: 'journal', route: el('.journal').dataset.route, ...common };
   if (el('.presentStage')) {
     return { type: 'present', round: '一二三'.indexOf(el('.presentStep').textContent[1]),
-      done: !!el('.presentSubmit.pass, .presentSubmit.fail'), ...common };
+      struck: !!el('[data-action="trial-next"]'),
+      done: !!el('.presentSubmit.pass, .presentSubmit.fail') && !el('[data-action="trial-next"]'), ...common };
   }
   if (el('.resonateStage')) return { type: 'resonate', left: count('.resonateCard:not(.lit)'), ...common };
   if (el('.inspectMulti')) return { type: 'spots', left: count('.point:not(.pointSeen)'), ...common };
@@ -80,7 +82,7 @@ function readScreen() {
   range.selectNodeContents(box);
   const text = range.getBoundingClientRect();
   const bar = el('.BottomControlPanel_main')?.getBoundingClientRect();
-  return { type: 'line', line: (el('.TextBox_showName')?.textContent || '') + '|' + box.textContent,
+  return { type: 'line', prop: !!el('.stageProp:not(.stagePropStill)'), line: (el('.TextBox_showName')?.textContent || '') + '|' + box.textContent,
     over: Math.round(Math.max(text.bottom - (bar?.height ? bar.top : innerHeight),
       el('.TextBox_Background').getBoundingClientRect().top - text.top)) };
 }
@@ -189,12 +191,16 @@ async function run(browser, url, code) {
         await hit(s.left ? page.locator('.resonateCard:not(.lit)').first() : page.locator('.resonateStage .leave'));
       } else if (s.type === 'present') {
         const where = s.label.includes('药庐') ? '药庐' : '大殿';
-        if (s.done) {
+        if (s.struck) {
+          await shot(where + '-struck-' + s.round, 250);
+          await hit(page.locator('[data-action="trial-next"]'));
+        } else if (s.done) {
           await shot(where + '-done', 300);
           await hit(page.locator('.presentSubmit'));
           pick++;
         } else if (route.picks[pick].n === 1 && code[0] === '1') {
           await hit(page.locator('.presentSkip'));
+          await hit(page.locator('.presentSkipConfirm'));
           pick++;
         } else {
           // 该失败的路线：头一问答对，后面一直答错，直到没有机会。
@@ -214,8 +220,11 @@ async function run(browser, url, code) {
       }
       if (['line', 'intro', 'blank'].includes(s.type)) {
         const { width, height } = page.viewportSize();
-        if (phone) await page.touchscreen.tap(width / 2, height * .4);
-        else await page.mouse.click(width / 2, height * .4);
+        // 器物特写点上去是翻看，不往下读；和玩家一样改点画面左边的空处（手机两侧留白不算画面）。
+        const stage = Math.min(width, height * 16 / 9);
+        const x = s.prop ? (width - stage * .9) / 2 : width / 2;
+        if (phone) await page.touchscreen.tap(x, height * .4);
+        else await page.mouse.click(x, height * .4);
       } else idle = Math.min(idle, 200);
       await page.waitForTimeout(s.type === 'line' ? 15 : 90);
     }
@@ -228,7 +237,12 @@ async function run(browser, url, code) {
     await hit(button('开始守灯'));
     if (has('--large')) {
       await page.locator('.TextBox_text').waitFor();
-      await hit(page.locator('[data-action="options"]'));
+      if (await page.locator('[data-action="options"]').isVisible()) {
+        await hit(page.locator('[data-action="options"]'));
+      } else {
+        await hit(page.locator('[data-action="more-toggle"]'));
+        await hit(page.locator('[data-drawer-action="options"]'));
+      }
       await hit(button('大'));
       await hit(button('返回'));
     }
@@ -238,6 +252,11 @@ async function run(browser, url, code) {
     if (replay) {
       for (const [place, label] of REPLAYS) {
         if (replay[1] && !replay[1].split(',').includes(place)) continue;
+        // 没有上过坡的路线不该露出这一处。
+        if (place === '红泥坡' && !/[25]$/.test(code)) {
+          assert.equal(await button('重回红泥坡').count(), 0, '这条路线不该有重回红泥坡');
+          continue;
+        }
         await hit(button('重回' + place));
         await page.locator('.journal').waitFor({ state: 'detached' });
         let at = -1;
@@ -247,7 +266,9 @@ async function run(browser, url, code) {
           else await page.waitForTimeout(100);
         }
         assert(at >= 0, '重回' + place + '后没有找到开头');
-        await walk(at, route.picks.findIndex(p => p.label === label));
+        // 借火的几条岔路在坡上没有选择，从末尾接着数就行。
+        const next = route.picks.findIndex(p => p.label === label);
+        await walk(at, next < 0 ? route.picks.length : next);
         console.log(`  重回${place}：从第 ${at + 1} 句走到同一结局`);
       }
     }

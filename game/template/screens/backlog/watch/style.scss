@@ -1,0 +1,238 @@
+.Backlog_watch {
+  position: absolute;
+  inset: 0;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 24% 12%, #24304452, transparent 58%),
+    linear-gradient(180deg, #090e18f2 0%, #0b111cf7 50%, #070b13fa 100%);
+  backdrop-filter: blur(8px);
+  font-family: "灯阁宋体", "思源宋体", serif;
+  color: #f4ecde;
+  box-sizing: border-box;
+  padding: 58px 140px 68px;
+}
+
+.Backlog_watch::before {
+  content: "";
+  position: absolute;
+  inset: 28px 60px;
+  border: 1px solid #c9a6723a;
+  pointer-events: none;
+}
+
+.Backlog_watch .Backlog_top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 30px;
+  border-bottom: 1px solid #caa67260;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.Backlog_watch .Backlog_heading {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.Backlog_watch .Backlog_seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  font-size: 40px;
+  letter-spacing: .2em;
+  color: #fce8c9;
+  background: linear-gradient(160deg, #983022, #6f1d13);
+  border: 2px solid #d58867;
+  box-shadow: inset 0 0 0 4px #5e170f, 0 8px 20px #03060cb0;
+  border-radius: 5px;
+}
+
+.Backlog_watch .Backlog_title {
+  margin: 0;
+  font-weight: normal;
+  font-size: 64px;
+  letter-spacing: .2em;
+  color: #f5d49c;
+  text-shadow: 0 2px 12px #02060d;
+}
+
+.Backlog_watch .Backlog_count {
+  font-size: 36px;
+  letter-spacing: .12em;
+  color: #baa98e;
+  margin-left: 12px;
+}
+
+.Backlog_watch .Backlog_close {
+  padding: 18px 46px;
+  font: 42px "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .18em;
+  color: #f5d69e;
+  background: #141c2ab8;
+  border: 1px solid #c9a46d88;
+  cursor: pointer;
+  transition: color .2s, background .2s, border-color .2s;
+}
+
+.Backlog_watch .Backlog_close:hover,
+.Backlog_watch .Backlog_close:focus-visible {
+  background: #4b311de0;
+  border-color: #f2cb8c;
+  color: #fff6de;
+}
+
+.Backlog_watch .Backlog_content {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-flow: column-reverse;
+  padding: 26px 18px 18px;
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+.Backlog_watch .Backlog_empty {
+  margin: auto;
+  font-size: 46px;
+  letter-spacing: .14em;
+  color: #c7baa4;
+}
+
+.Backlog_watch .Backlog_item {
+  display: grid;
+  grid-template-columns: 310px 1fr 196px;
+  align-items: start;
+  gap: 32px;
+  padding: 24px 26px;
+  margin-top: 16px;
+  background: #11182499;
+  border: 1px solid #b594622b;
+  border-left: 3px solid #967a5266;
+  box-sizing: border-box;
+  transition: background .18s, border-color .18s;
+}
+
+.Backlog_watch .Backlog_item:hover {
+  background: #1a2333cc;
+  border-color: #cfa97066;
+}
+
+.Backlog_watch .Backlog_item_meta {
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+}
+
+.Backlog_watch .Backlog_item_name {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 42px;
+  letter-spacing: .14em;
+  padding: 6px 20px 6px 16px;
+  line-height: 1.25;
+  color: #ffe3ab;
+  border-left: 4px solid #ddb574;
+  background: linear-gradient(90deg, #17202fcc, transparent);
+}
+
+.Backlog_watch .Backlog_item_nameInner {
+  display: inline;
+}
+
+.Backlog_watch .backlogSeal {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  background: #d8a65a;
+  flex-shrink: 0;
+}
+
+.Backlog_watch .speaker_narrator {
+  border-left-color: transparent;
+  background: none;
+  padding: 22px 0 0 18px;
+}
+
+.Backlog_watch .backlogDash {
+  display: inline-block;
+  width: 56px;
+  height: 2px;
+  border-top: 2px dashed #9d8d7266;
+}
+
+.Backlog_watch .speaker_hean { color: #ffe3ab; border-left-color: #ddb574; }
+.Backlog_watch .speaker_hean .backlogSeal { background: #e2b468; }
+.Backlog_watch .speaker_xuzhao { color: #ffe7bf; border-left-color: #c74736; }
+.Backlog_watch .speaker_xuzhao .backlogSeal { background: #c74736; }
+.Backlog_watch .speaker_mengduo { color: #dce9f5; border-left-color: #6b91b0; }
+.Backlog_watch .speaker_mengduo .backlogSeal { background: #779fbe; }
+.Backlog_watch .speaker_master { color: #f4d8a0; border-left-color: #b79053; }
+.Backlog_watch .speaker_master .backlogSeal { background: #c79f5e; }
+.Backlog_watch .speaker_zhouying { color: #ffe8cc; border-left-color: #d98752; }
+.Backlog_watch .speaker_zhouying .backlogSeal { background: #e3945c; }
+.Backlog_watch .speaker_linsu { color: #d8efe4; border-left-color: #5e9e86; }
+.Backlog_watch .speaker_linsu .backlogSeal { background: #6fb399; }
+.Backlog_watch .speaker_shenhe { color: #e7e3f5; border-left-color: #968cb8; }
+.Backlog_watch .speaker_shenhe .backlogSeal { background: #a89ec9; }
+.Backlog_watch .speaker_disciple { color: #dedbd2; border-left-color: #878f9c; }
+.Backlog_watch .speaker_disciple .backlogSeal { background: #98a1ae; }
+
+.Backlog_watch .Backlog_item_text {
+  font-size: 44px;
+  line-height: 1.56;
+  letter-spacing: .06em;
+  color: #f3ece0;
+  padding-top: 6px;
+}
+
+.Backlog_watch .tone_narrator .Backlog_item_text {
+  color: #dbd4c6;
+}
+
+.Backlog_watch .Backlog_item_actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.Backlog_watch .Backlog_item_action {
+  padding: 12px 28px;
+  font: 36px "灯阁宋体", "思源宋体", serif;
+  letter-spacing: .12em;
+  color: #f2cf94;
+  background: #17202fcc;
+  border: 1px solid #c5a06b66;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .18s, background .18s, border-color .18s;
+}
+
+.Backlog_watch .Backlog_item_action:hover,
+.Backlog_watch .Backlog_item_action:focus-visible {
+  color: #fff6dc;
+  background: #4b311de0;
+  border-color: #f2ca8b;
+}
+
+@media (max-height: 540px), (max-width: 880px) {
+  .Backlog_watch { padding: 36px 64px 44px; }
+  .Backlog_watch::before { inset: 18px 36px; }
+  .Backlog_watch .Backlog_top { padding-bottom: 22px; }
+  .Backlog_watch .Backlog_seal { font-size: 44px; padding: 10px 22px; }
+  .Backlog_watch .Backlog_title { font-size: 66px; }
+  .Backlog_watch .Backlog_count { font-size: 42px; }
+  .Backlog_watch .Backlog_close { font-size: 46px; padding: 18px 42px; }
+  .Backlog_watch .Backlog_item { grid-template-columns: 300px 1fr 240px; gap: 22px; padding: 24px 26px; }
+  .Backlog_watch .Backlog_item_name { font-size: 46px; padding: 8px 20px 8px 16px; }
+  .Backlog_watch .Backlog_item_text { font-size: 52px; line-height: 1.54; }
+  .Backlog_watch .Backlog_item_action { font-size: 44px; padding: 16px 30px; min-height: 86px; }
+}

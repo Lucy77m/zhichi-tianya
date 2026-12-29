@@ -15,7 +15,7 @@ def game_text():
     files = [
         "game/config.txt", "game/scene/*.txt", "game/template/*.js", "game/template/*.mjs",
         "game/template/screens/*/watch/*.js",
-        "game/template/screens/textbox/black/index.js",
+        "game/template/screens/textbox/black/*.js",
         "game/template/screens/bottomControlPanel/default/index.js",
         "game/reading.css", "game/userStyleSheet.css", "scripts/entry.mjs",
     ]

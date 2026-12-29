@@ -1,5 +1,8 @@
-; 终局回望。十位路线码：deng da meng tan zhou xian xin lin hall end
+; 终局回望。十位路线码：deng da meng tan zhou xian xin lin hall end。后两位是 tang zhao，只供重走时接上。
 changeBg:none -next;
-choose:返回标题·{deng}{da}{meng}{tan}{zhou}{xian}{xin}{lin}{hall}{end}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回核灯:a2_s10_check.txt|重回敲门:a2_s15_array.txt|重回药庐:a3_s17_linsu.txt|重回大殿:a3_s20_hall.txt;
+choose:返回标题·{deng}{da}{meng}{tan}{zhou}{xian}{xin}{lin}{hall}{end}·{tang}{zhao}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回核灯:a2_s10_check.txt|重回敲门:a2_s15_array.txt|重回药庐:a3_s17_linsu.txt|重回大殿:a3_s20_hall.txt|重回红泥坡:a4_s23_cliff.txt -when=path==4;
+choose:返回标题·{deng}{da}{meng}{tan}{zhou}{xian}{xin}{lin}{hall}{end}·{tang}{zhao}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回核灯:a2_s10_check.txt|重回敲门:a2_s15_array.txt|重回药庐:a3_s17_linsu.txt|重回大殿:a3_s20_hall.txt -when=path==1;
+choose:返回标题·{deng}{da}{meng}{tan}{zhou}{xian}{xin}{lin}{hall}{end}·{tang}{zhao}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回核灯:a2_s10_check.txt|重回敲门:a2_s15_array.txt|重回药庐:a3_s17_linsu.txt|重回大殿:a3_s20_hall.txt -when=path==2;
+choose:返回标题·{deng}{da}{meng}{tan}{zhou}{xian}{xin}{lin}{hall}{end}·{tang}{zhao}:finish|重回灯阁:start.txt|重回早课:s3_zaoke.txt|重回回廊:s4_huilang.txt|重回核灯:a2_s10_check.txt|重回敲门:a2_s15_array.txt|重回药庐:a3_s17_linsu.txt|重回大殿:a3_s20_hall.txt -when=path==3;
 label:finish;
 end;

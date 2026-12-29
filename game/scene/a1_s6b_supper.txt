@@ -1,5 +1,5 @@
 ; 第六场后　晚饭（第一日，酉时，膳房）
-changeBg:assembly.webp -enterDuration=800 -exitDuration=750 -next;
+changeBg:supper_hall.webp -enterDuration=800 -exitDuration=750 -next;
 :下雪天，膳房挤不下，晚饭摆在大殿里。三百来个人，一片喝粥的声音。;
 :许照坐在老地方，身边空着个蒲团。她朝我拍了拍。;
 :我端着碗过去坐下。;

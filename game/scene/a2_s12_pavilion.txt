@@ -1,7 +1,7 @@
 ; 第十二场　雪亭（第二日。先来是午时，后来是未时）
 ; 从回望重走时，雪亭里的那一问要重新作答
 setVar:meng=2 -when=meng==3;
-changeBg:rival.webp -enterDuration=750 -exitDuration=700 -next;
+changeBg:snow_pavilion.webp -enterDuration=750 -exitDuration=700 -next;
 jumpLabel:s12_late -when=xian==1;
 
 ; ---------- 先来雪亭：赶得上换班，能上坡 ----------
@@ -16,6 +16,7 @@ changeBg:red_mud_slope.webp -enterDuration=800 -exitDuration=750 -next;
 孟铎:「前天夜里，就这儿。」;
 :他从怀里摸出一只小瓷瓶，扔给我。;
 孟铎:「旁边捡的。林素屋里的东西。」;
+changeBg:snow_pavilion.webp -enterDuration=750 -exitDuration=700 -next;
 jumpLabel:s12_core;
 
 ; ---------- 后来雪亭：换过班了 ----------

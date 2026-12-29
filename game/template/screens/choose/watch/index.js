@@ -6,9 +6,9 @@ import {
   PresentLedger,
   ResonateDrops,
 } from './activities.js';
-import { Journal, remember, validRoute } from '../../../journal.js';
-import { playUiClick, playClueChime } from '../../../cues.js';
-import { recordClueById } from '../../../ledger.js';
+import { Journal, readRouteMeta, remember, validRoute } from '../../../journal.js';
+import { playUiClick, playClueChime, syncStageForJump } from '../../../cues.js';
+import { REPLAY_TARGETS, recordClueById, seedLedgerForJump } from '../../../ledger.js';
 
 const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useState, useEffect } = sdk.react;
@@ -58,6 +58,21 @@ function Decision({ label, options, select }) {
     const timer = setTimeout(() => setReady(true), 280);
     return () => clearTimeout(timer);
   }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const onKey = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const idx = ['1', '2', '3', '4'].indexOf(event.key);
+      if (idx < 0 || idx >= options.length) return;
+      const target = options[idx];
+      if (!target || target.disabled) return;
+      event.preventDefault();
+      event.stopPropagation();
+      select(target);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [ready, options, select]);
   const [place, quote] = moments[label] || [];
   const compact = options.length >= 4;
   return h('section', { className: 'decision' + (compact ? ' decisionCompact' : ''), 'aria-label': place || '选择' },
@@ -74,11 +89,22 @@ function Decision({ label, options, select }) {
         h('i', { className: 'decisionLamp', 'aria-hidden': true })))));
 }
 
-function Afterword({ route, options, select }) {
-  useEffect(() => remember(route), [route]);
+function Afterword({ route, meta, options, select }) {
+  useEffect(() => remember(route, meta), [route]);
   return h(Journal, {
     routes: [route], onClose: () => select(options[0]),
-    onReplay: index => select(options[index + 1]),
+    onReplay: (index, code) => {
+      const target = REPLAY_TARGETS[index] || 'start.txt';
+      syncStageForJump(target);
+      if (code && code !== route && target !== 'start.txt') {
+        // 命途图里点的是另一趟：借开头的入口，换上那一趟的决定再跳过去。
+        seedLedgerForJump(code, target);
+        window.__ZCTY_JUMP__ = { route: code, target, ...readRouteMeta(code) };
+        select(options[1]);
+        return;
+      }
+      select(options[index + 1]);
+    },
   });
 }
 
@@ -87,7 +113,8 @@ export default function Choose({ visible, options, onSelect, playSe }) {
   if (!visible || !options.length) return null;
   const first = options[0];
   const label = first.id.split(':')[0];
-  const route = first.text.split('·')[1];
+  const [, route, extra = ''] = first.text.split('·');
+  const meta = /^[12]{2}$/.test(extra) ? { tang: Number(extra[0]), zhao: Number(extra[1]) } : undefined;
   const select = option => {
     if (option.disabled) return;
     playUiClick();
@@ -116,7 +143,7 @@ export default function Choose({ visible, options, onSelect, playSe }) {
   } else if (label === 'resonate_drops') {
     content = h(ResonateDrops, { finish: () => select(first) });
   } else if (label === 'finish' && validRoute(route)) {
-    content = h(Afterword, { route, options, select });
+    content = h(Afterword, { route, meta, options, select });
   } else {
     content = h(Decision, { key: label, label, options, select });
   }

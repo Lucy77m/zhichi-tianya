@@ -4,7 +4,11 @@ import {
   getAmbVolume, setAmbVolume,
   getSfxVolume, setSfxVolume,
   playUiClick,
+  previewAudioTrack,
+  stopAudioPreview,
+  subscribeSound,
 } from '../../../cues.js';
+import { downloadFullBackup, parseBackup, restoreBackup } from '../../../fullBackup.js';
 
 const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useState, useRef, useEffect } = sdk.react;
@@ -35,17 +39,30 @@ export default function Preferences(props) {
   const [sfxV, setSfxV] = useState(getSfxVolume);
   const [fxOn, setFxOn] = useState(isFxEnabled);
   const file = useRef(null);
+  const fullFile = useRef(null);
+  const [pending, setPending] = useState(null); // 已验过、等玩家点头的完整备份
+  const [note, setNote] = useState('');
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.zctyFx = isFxEnabled() ? 'on' : 'off';
   }, []);
 
+  useEffect(() => subscribeSound(setSoundOn), []);
+
   useEffect(() => {
     setReady(false);
-    if (!visible) return;
+    setPending(null);
+    setNote('');
+    if (!visible) {
+      stopAudioPreview();
+      return;
+    }
     const timer = setTimeout(() => setReady(true), 240);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      stopAudioPreview();
+    };
   }, [visible]);
 
   if (!visible) return null;
@@ -65,13 +82,28 @@ export default function Preferences(props) {
       [props.portable ? 'onInput' : 'onChange']: e => change(key, Number(e.target.value)),
     }), h('output', null, values[key])));
 
-  const audioSlider = (label, val, onSet) => option(label, h('label', null,
+  const audioSlider = (label, kind, val, onSet) => option(label, h('label', { className: 'audioSliderRow' },
     h('input', {
       type: 'range', min: 0, max: 100, step: 1, disabled: !ready || !soundOn, 'aria-label': label, value: val,
       style: { '--filled': val + '%' },
       onInput: e => onSet(Number(e.target.value)),
       onChange: e => onSet(Number(e.target.value)),
-    }), h('output', null, soundOn ? val : '静')));
+      onPointerUp: () => { if (ready && soundOn) previewAudioTrack(kind); },
+      onKeyUp: e => {
+        if (ready && soundOn && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+          previewAudioTrack(kind);
+        }
+      },
+    }),
+    h('output', null, soundOn ? val : '静'),
+    h('button', {
+      type: 'button',
+      className: 'audioPreviewBtn',
+      disabled: !ready || !soundOn || val <= 0,
+      'data-preview-track': kind,
+      'aria-label': '试听' + label,
+      onClick: () => previewAudioTrack(kind),
+    }, '试听')));
 
   const fonts = fontOptions.flatMap((font, i) => {
     if (font.family.includes('思源宋体')) return [];
@@ -96,22 +128,22 @@ export default function Preferences(props) {
   } else if (tab === 1) {
     content = grouped(
       option('声音总开关', actions(
-        button('开启', () => { setSoundOn(true); setSoundEnabled(true); }, { 'aria-pressed': soundOn }),
-        button('静音', () => { setSoundOn(false); setSoundEnabled(false); }, { 'aria-pressed': !soundOn }),
+        button('开启', () => setSoundEnabled(true), { 'aria-pressed': soundOn }),
+        button('静音', () => setSoundEnabled(false), { 'aria-pressed': !soundOn }),
       )),
       option('动态氛围（落雪与灯光）', actions(
         button('开启', () => { setFxOn(true); setFxEnabled(true); }, { 'aria-pressed': fxOn }),
         button('关闭', () => { setFxOn(false); setFxEnabled(false); }, { 'aria-pressed': !fxOn }),
       )),
-      audioSlider('古琴配乐音量', bgmV, v => { setBgmV(v); setBgmVolume(v); }),
-      audioSlider('风雪环境音量', ambV, v => { setAmbV(v); setAmbVolume(v); }),
-      audioSlider('拟音与按键音量', sfxV, v => { setSfxV(v); setSfxVolume(v); }),
+      audioSlider('古琴配乐音量', 'bgm', bgmV, v => { setBgmV(v); setBgmVolume(v); }),
+      audioSlider('风雪环境音量', 'amb', ambV, v => { setAmbV(v); setAmbVolume(v); }),
+      audioSlider('拟音与按键音量', 'sfx', sfxV, v => { setSfxV(v); setSfxVolume(v); }),
       slider('autoSpeed', '自动播放速度'),
       option('快进范围', pick('skipAll', [[false, '已读'], [true, '全部']])),
       props.isFullscreenSupported && option('全屏',
         actions(button(props.isFullscreen ? '退出全屏' : '进入全屏', () => props.onToggleFullscreen(!props.isFullscreen)))),
       option('默认设置', actions(button('还原默认设置', () => {
-        setSoundOn(true); setSoundEnabled(true);
+        setSoundEnabled(true);
         setBgmV(72); setBgmVolume(72);
         setAmbV(75); setAmbVolume(75);
         setSfxV(85); setSfxVolume(85);
@@ -120,7 +152,13 @@ export default function Preferences(props) {
       }))));
   } else {
     content = grouped(
-      option('备份存档与设置', actions(button('导出', props.onExportSaves), button('导入', () => file.current?.click()))),
+      option('完整备份（含五灯与灯簿）', actions(
+        button('导出完整备份', () => {
+          setPending(null);
+          downloadFullBackup().then(() => setNote('备份文件已经交给浏览器，请留意下载。'), () => setNote('没有导出来。可以先用「导出」存一份存档。'));
+        }),
+        button('导入完整备份', () => { setNote(''); fullFile.current?.click(); }))),
+      option('只备份存档与设置', actions(button('导出', props.onExportSaves), button('导入', () => file.current?.click()))),
       option('清除', actions(button('清除所有存档', props.onResetSaves), button('重置游戏数据', props.onResetAll))),
       h('input', {
         type: 'file', hidden: true, key: 'file', ref: file, accept: '.json',
@@ -130,14 +168,34 @@ export default function Preferences(props) {
           event.target.value = '';
         },
       }),
+      h('input', {
+        type: 'file', hidden: true, key: 'fullFile', ref: fullFile, accept: '.json',
+        onChange: event => {
+          const picked = event.target.files?.[0];
+          event.target.value = '';
+          if (!picked) return;
+          picked.text().then(text => { setPending(parseBackup(text)); setNote(''); },
+          ).catch(() => { setPending(null); setNote('这个文件认不出来，本机的进度没有动。'); });
+        },
+      }),
       h('div', { className: 'savedData', key: 'notes' },
-        h('p', null, '进度保存在当前浏览器。更换设备前请先导出存档。'),
-        h('p', null, '回望、画卷与随身灯簿保留在本机浏览器中。'),
+        pending
+          ? h('div', { className: 'backupConfirm', role: 'alertdialog', 'aria-label': '确认导入完整备份' },
+              h('p', null, `备份里有 ${pending.count} 份存档${pending.full ? '，还有灯簿和点亮过的灯' : '。这是旧版文件，没有灯簿和灯'}。导入后，本机现有的存档会被换掉，点亮过的灯会留着。`),
+              actions(
+                button('确认导入', () => {
+                  restoreBackup(pending).catch(() => { setPending(null); setNote('没有导进去，本机的存档没有动。'); });
+                }),
+                button('先不导', () => setPending(null))))
+          : h('p', { 'aria-live': 'polite' }, note || '进度保存在当前浏览器。更换设备前，请先导出完整备份。'),
+        h('p', null, '「只备份存档与设置」不带灯簿、回望和五盏灯。'),
         h('small', null, '咫尺天涯　·　水墨书卷版　　 WebGAL ', props.version)));
   }
   return h('div', rootProps, h('section', { className: 'preferences watchPane' },
     h('header', null, h('h2', null, '设置'),
       h('nav', { 'aria-label': '设置分类' }, ...tabs.map((label, i) => button(label, () => show(i), {
         'aria-current': tab === i ? 'page' : undefined,
-      })))), content));
+      })))),
+    content,
+    h('p', { className: 'optionsKeyHint' }, '桌面键位：L / B 灯簿　·　M 静音　·　1～4 选灯签　·　Enter 亮证推进　·　Esc 合卷')));
 }

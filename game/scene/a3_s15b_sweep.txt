@@ -1,5 +1,5 @@
 ; 第十五场后　扫雪的人（第三日，卯时，灯阁楼下）
-changeBg:snow_steps.webp -enterDuration=800 -exitDuration=750 -next;
+changeBg:master_sweep.webp -enterDuration=800 -exitDuration=750 -next;
 :天还没亮透，楼下有扫雪的声音。;
 :我以为是执事。推开窗一看，是师尊。;
 :他一个人，拿着把竹扫帚，从石阶底下往上扫。扫到灯阁门口，停住了。;

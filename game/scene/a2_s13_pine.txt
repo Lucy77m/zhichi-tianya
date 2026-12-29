@@ -1,5 +1,5 @@
 ; 第十三场　兔子灯（第二日，申时，演武场）
-changeBg:look_back.webp -enterDuration=800 -exitDuration=750 -next;
+changeBg:rabbit_needle.webp -enterDuration=800 -exitDuration=750 -next;
 :许照在石凳上坐下来。她膝头搁着一盏兔子灯。;
 :那盏灯该在我床头挂着。;
 许照:「流苏散了。我拿来补补。」;

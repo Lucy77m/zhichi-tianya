@@ -1,5 +1,5 @@
 ; 第十三场前　第四招（第二日，申时，演武场）
-changeBg:snow_steps.webp -enterDuration=800 -exitDuration=750 -next;
+changeBg:fourth_move.webp -enterDuration=800 -exitDuration=750 -next;
 :申时，雪小了。我还没走到演武场，先听见周莹在数数。;
 周莹:「一，二，三！师姐，后头呢？」;
 :她拿着根扫帚当剑，站在雪地里，摆着个歪歪扭扭的架势。;

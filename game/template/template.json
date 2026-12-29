@@ -12,7 +12,7 @@
     "options": "watch",
     "flowchart": "default",
     "menuPanel": "default",
-    "backlog": "default",
+    "backlog": "watch",
     "extra": "gallery-classic",
     "bottomControlPanel": "default",
     "globalDialog": "default"

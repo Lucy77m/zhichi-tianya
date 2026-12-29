@@ -20,6 +20,19 @@ async function copyTo(output, from, to = from) {
   await cp(join(root, from), dest, { recursive: true, filter: name => !basename(name).startsWith('.') });
 }
 
+// 只带走 template.json 里启用的界面，引擎附赠的其他样式不进成品。
+async function copyTemplate(output) {
+  const { screens } = JSON.parse(await readFile(join(game, 'template/template.json'), 'utf8'));
+  for (const entry of await readdir(join(game, 'template'))) {
+    if (entry !== 'screens' && !entry.startsWith('.')) await copyTo(output, 'game/template/' + entry);
+  }
+  for (const [screen, variant] of Object.entries(screens)) {
+    const folder = `game/template/screens/${screen}/${variant}`;
+    if (!existsSync(join(root, folder, 'index.js'))) throw Error('template.json 启用了不存在的界面：' + folder);
+    await copyTo(output, folder);
+  }
+}
+
 async function generate(output) {
   const runtime = await makeRuntime(engineDir);
   await mkdir(join(output, 'assets'), { recursive: true });
@@ -28,16 +41,18 @@ async function generate(output) {
       await copyTo(output, 'engine/assets/' + name, 'assets/' + name);
     }
   }
-  for (const part of ['animation', 'audio', 'bgm', 'config.txt', 'icon.svg', 'reading.css', 'scene', 'template', 'userStyleSheet.css']) {
+  for (const part of ['animation', 'apple-touch-icon.png', 'audio', 'bgm', 'config.txt', 'icon.svg', 'og-cover.jpg', 'reading.css', 'scene', 'userStyleSheet.css']) {
     if (existsSync(join(game, part))) await copyTo(output, 'game/' + part);
   }
-  // 收集全部 5 结局画卷与场景脚本中引用的全部背景图，一张不漏
+  await copyTemplate(output);
+  // 收集全部 5 结局画卷（10 位路线码）与场景脚本中引用的全部背景图，一张不漏
   const art = new Set([
-    ...paintings('11111111'),
-    ...paintings('23222222'),
-    ...paintings('12111113'),
-    ...paintings('22112114'),
-    ...paintings('11111115'),
+    ...paintings('1111111111'),
+    ...paintings('2221122112'),
+    ...paintings('1211111113'),
+    ...paintings('1111121114'),
+    ...paintings('1111111115'),
+    ...paintings('2132121225'),
   ].map(([id]) => id + '.webp'));
   art.add('snow_steps.webp');
   art.add('black.svg');
@@ -56,9 +71,30 @@ async function generate(output) {
   await copyTo(output, 'game/manifest.json', 'manifest.json');
   await copyTo(output, 'licenses');
   await copyTo(output, 'scripts/entry.mjs', 'licenses/scripts/entry.mjs');
+const CF_HEADERS = `/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/webgal-serviceworker.js
+  Cache-Control: no-cache, must-revalidate
+/manifest.json
+  Cache-Control: no-cache, must-revalidate
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/game/background/*
+  Cache-Control: public, max-age=2592000
+/game/bgm/*
+  Cache-Control: public, max-age=2592000
+/game/audio/*
+  Cache-Control: public, max-age=2592000
+/game/template/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+`;
+
+  await writeFile(join(output, '_headers'), CF_HEADERS);
   await writeFile(join(output, runtimePath), runtime);
   await writeFile(join(output, 'webgal-serviceworker.js'), await makeServiceWorker(engineDir, runtime));
-  await writeFile(join(output, 'index.html'), await makeEntry(engineDir, game, { portable: false }));
+  await writeFile(join(output, 'index.html'), await makeEntry(engineDir, game));
 }
 
 async function makeZip(folder) {

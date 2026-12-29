@@ -1,10 +1,14 @@
 import {
   lineMood, triggerCue,
   getStageState, subscribeStageState,
+  isStageSynced, syncAudioAndStageForTarget,
 } from '../../../cues.js';
 import {
   observeLineForLedger, getLedgerState, subscribeLedger,
 } from '../../../ledger.js';
+import { speakerTone } from '../../../speakers.js';
+import { StageProp } from './stageProp.js';
+import { useBreathing, slowDelay } from './breathing.js';
 
 const __WEBGAL_SDK__ = globalThis.__WEBGAL_UI_SDK__;
 if (!__WEBGAL_SDK__) {
@@ -67,14 +71,14 @@ const EMBER_MOTES = Array.from({ length: 18 }, (_, i) => ({
   delay: `-${(i * 3.1).toFixed(2)}s`,
 }));
 
-function speakerTone(name) {
-  if (!name) return 'narrator';
-  if (name.includes('许照')) return 'xuzhao';
-  if (name.includes('何安')) return 'hean';
-  if (name.includes('孟铎')) return 'mengduo';
-  if (name.includes('师尊')) return 'master';
-  return 'other';
-}
+const RAIN_DROPS = Array.from({ length: 36 }, (_, i) => ({
+  key: i,
+  left: `${(i * 47 + 5) % 108}%`,
+  len: 48 + (i * 19 % 52),
+  dur: `${0.78 + (i * 13 % 9) * 0.06}s`,
+  delay: `-${(i * 0.37).toFixed(2)}s`,
+  opacity: (0.20 + (i % 4) * 0.09).toFixed(2),
+}));
 
 // 文字框高度固定。长句在大字号下会顶出框外，这时只把这一句缩到放得下。
 function fitSize(wanted, length, limit) {
@@ -120,14 +124,21 @@ export function TextBoxBlack(props) {
 
   useEffect(() => {
     if (props.visible && !props.isPreview && rawText) {
-      triggerCue(rawText);
+      if (!isStageSynced()) {
+        const synced = syncAudioAndStageForTarget({ text: rawText });
+        if (!synced) triggerCue(rawText);
+      } else {
+        triggerCue(rawText);
+      }
       observeLineForLedger(rawText);
     }
   }, [props.visible, props.isPreview, props.currentDialogKey, rawText]);
 
+  const { detail, shake, slow, freeze, spotlight } = lineMood(rawText, stage.chapterId);
+  const { textRef, settled } = useBreathing(props, rawText, slow);
+
   if (!props.visible || (!hasContent && !props.isPreview)) return null;
 
-  const { detail, shake, slow, freeze } = lineMood(rawText);
   const room = (detail ? 240 : 318) - (props.isHasName ? 58 : 0);
   const fontPx = `${fitSize((props.fontSizePercent / 100) * 25.6, rawText.length, room)}px`;
   const miniAvatarOffClass = props.miniAvatarUrl === '' ? ' TextBox_main_miniavatarOff' : '';
@@ -138,6 +149,10 @@ export function TextBoxBlack(props) {
   const tone = speakerTone(props.showName);
   const showSnow = stage.fx === 'snow' || stage.fx === 'blizzard' || stage.fx === 'rift';
   const showEmbers = stage.fx === 'embers' || stage.fx === 'rift' || stage.fx === 'warm';
+  const showRain = stage.fx === 'rain';
+  const era = stage.era || 'present';
+  const cam = stage.camera || 'drift';
+  const prop = stage.prop;
 
   return _jsx('div', {
     ...rootProps,
@@ -148,15 +163,23 @@ export function TextBoxBlack(props) {
       'data-slow': slow,
       'data-freeze': freeze,
       'data-speaker': tone,
+      'data-era': era,
+      'data-fx': stage.fx,
+      'data-cam': cam,
+      'data-shot': stage.shot || 'wide',
+      'data-spotlight': spotlight && !props.isPreview,
       style: { fontFamily: props.fontFamily },
       children: [
-        // 轻量正文动态氛围层（雪花/暖尘/暗角呼吸）
+        // 轻量正文动态氛围层（雪花/春雨/暖尘/回忆旧纸暗角/分情绪镜头光影）
         !props.isPreview && _jsxs('div', {
-          className: `stageFx stageFx_${stage.fx} stageVig_${stage.vignette}`,
+          className: `stageFx stageFx_${stage.fx} stageVig_${stage.vignette} stageEra_${era} stageCam_${cam}`,
           'aria-hidden': true,
           children: [
             _jsx('div', { className: 'stageVignette' }),
+            era !== 'present' && _jsx('div', { className: 'stageEraTint' }),
+            cam === 'warmBloom' && _jsx('div', { className: 'stageWarmBloom' }),
             showEmbers && _jsx('div', { className: 'stageWarmGlow' }),
+            stage.light && _jsx('div', { className: `stageLight stageLight_${stage.light}` }, stage.light),
             showSnow && _jsx('div', {
               className: `stageSnow${stage.fx === 'blizzard' ? ' blizzard' : ''}`,
               children: SNOW_FLAKES.map(f => _jsx('i', {
@@ -168,6 +191,18 @@ export function TextBoxBlack(props) {
                   '--flake-op': f.opacity,
                 },
               }, f.key)),
+            }),
+            showRain && _jsx('div', {
+              className: 'stageRain',
+              children: RAIN_DROPS.map(d => _jsx('i', {
+                style: {
+                  left: d.left,
+                  height: `${d.len}px`,
+                  animationDuration: d.dur,
+                  animationDelay: d.delay,
+                  '--drop-op': d.opacity,
+                },
+              }, d.key)),
             }),
             showEmbers && _jsx('div', {
               className: 'stageEmbers',
@@ -182,6 +217,9 @@ export function TextBoxBlack(props) {
             }),
           ],
         }),
+
+        // 纸墨器物特写：点它可以举起、翻面、拿近，点别处照常往下读
+        !props.isPreview && prop && _jsx(StageProp, { prop, dialogKey: props.currentDialogKey, canFlip: stage.chapterId === 'ce1' }, prop.type),
 
         // 左上角「时辰 · 地点」章回浮印（不挡阅读，3.2秒淡出）
         !props.isPreview && stamp && _jsxs('aside', {
@@ -247,11 +285,12 @@ export function TextBoxBlack(props) {
               ],
             }),
             _jsx('div', {
+              ref: textRef,
               className: `TextBox_text${props.isRead ? ' TextBox_text_read' : ''}`,
               style: { '--reading-size': fontPx },
               children: sdk.renderRichTextLines(textLines, {
-                isSettled: !props.isPreview && props.settledSignal > 0,
-                charDelayMs: slow ? Math.round((props.textDelayMs || 35) * 1.85) : props.textDelayMs,
+                isSettled: settled,
+                charDelayMs: slow ? slowDelay(props.textDelayMs) : props.textDelayMs,
                 charDurationMs: props.textDurationMs,
                 revealEndMs: props.textRevealEndMs,
                 prefixNodeCount,

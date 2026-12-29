@@ -1,0 +1,95 @@
+《咫尺天涯》音频素材来源与许可登记
+
+以下音频均取自 Wikimedia Commons，原件许可均为 Public Domain、CC0、CC BY 或 CC BY-SA；
+或由 Web Audio API 在本地实时合成（无第三方采样）。
+原件仅缓存于本地构建目录 .downloads/audio_raw/，发行包仅包含剪辑转码后的 MP3 文件。
+
+================================================================
+一、古琴背景配乐（game/bgm/*.mp3）
+================================================================
+1. tower.mp3 — 《平沙落雁》Pingsha Luoyan（标题与灯阁守夜）
+   演奏：Charlie Huang | 原文件：File:Pingsha_Luoyan.ogg
+   许可：CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/)
+
+2. warmth.mp3 — 《秋风词》Qiu Feng Ci（姜汤与上元之约）
+   演奏：Charlie Huang | 原文件：File:Qiu_Feng_Ci.ogg
+   许可：CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/)
+
+3. hall.mp3 — 《佩兰》Pei Lan（早课大殿与回廊暗涌）
+   演奏：Charlie Huang | 原文件：File:Pei_Lan.ogg
+   许可：CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/)
+
+4. apothecary.mp3 — 《孔子读易》Kongzi Duyi（寒泉药庐、雪亭与冷院）
+   古谱：《天闻阁琴谱》(1876) | 演奏：Charlie Huang | 原文件：File:Kongzi_Duyi.ogg
+   许可：CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/)
+   改编说明：截取中段并做首尾交叉淡化无缝循环处理。
+
+5. trial.mp3 — 《神人畅》Shenren Chang（药庐与大殿对质）
+   古谱：《西麓堂琴统》(1549) | 演奏：Charlie Huang | 原文件：File:Shenren_Chang.ogg
+   许可：CC BY-SA 2.5 (https://creativecommons.org/licenses/by-sa/2.5/)
+   改编说明：截取紧绷段并做首尾交叉淡化无缝循环处理；本衍生音频沿用 CC BY-SA 2.5 共享。
+
+6. clash.mp3 — 《流水》Liu Shui（山门风雪与孟铎拔剑）
+   演奏：Charlie Huang | 原文件：File:Liu_Shui.ogg
+   许可：CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/)
+
+7. farewell.mp3 — 《阳关三叠》Yangguan Sandie（摊牌、红泥坡与结局一/二）
+   演奏：Charlie Huang | 原文件：File:Guqin-Yangguan_Sandie.ogg
+   许可：CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+
+8. reunion.mp3 — 《醉渔唱晚》Zuiyu Changwan（真结局《再点》老松重逢）
+   演奏：Charlie Huang | 原文件：File:Guqin-Zuiyu_Changwan.ogg
+   许可：CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+
+================================================================
+二、环境底噪与剧情拟音（game/audio/*.mp3）
+================================================================
+1. amb_snow.mp3 — 寒山风雪环境底噪
+   作者：Lebrozu | 原文件：File:Sonatema_-_Viento_helado.wav | 许可：CC0
+
+2. amb_tower.mp3 — 魂灯阁暖火噼啪环境底噪
+   作者：ezwa | 原文件：File:Dry_grass_burning_in_open_fireplace.ogg | 许可：Public Domain
+
+3. amb_rain.mp3 — 三年前春雨夜环境底噪
+   作者：ezwa | 原文件：File:Rain_(1).ogg | 许可：Public Domain
+   改编说明：截取中段并做滤波与首尾交叉淡化无缝循环处理。
+
+4. se_page.mp3 — 灯簿翻页与合卷声
+   作者：planish | 原文件：File:Turning_a_page.ogg | 许可：Public Domain
+
+5. se_snow.mp3 — 踩雪脚步声
+   作者：Lukas Beck | 原文件：File:Walking_through_snow.mp3
+   许可：CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+6. se_pour.mp3 — 倒热姜汤声
+   作者：cori | 原文件：File:Boiling_water_being_poured_into_a_mug_for_tea.ogg | 许可：Public Domain
+
+7. se_door.mp3 — 推木门与落门闩声
+   作者：leonmire | 原文件：File:Squeaky_door.ogg | 许可：Public Domain
+
+8. se_thud.mp3 — 经书掉落与砚台摔碎闷响
+   作者：gregoryweir | 原文件：File:Dull_thud.ogg | 许可：Public Domain
+
+9. se_bell.mp3 — 青铜古钟回响（降调延音处理）
+   作者：Matutinho | 原文件：File:Barrierenglocke_gross_Bronze_Ob_00934.ogg
+   许可：CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+10. se_note.mp3 — 灯簿新录古琴泛音
+    作者：Charlie Huang | 原文件：File:Fanyin.ogg | 许可：Public Domain
+
+11. se_click.mp3 — 灯签轻拨反馈
+    作者：Charlie Huang | 原文件：File:Ceshang_diao.ogg | 许可：Public Domain
+
+12. se_knock.mp3 — 木门三下轻敲
+    作者：stephan | 原文件：File:Knocking_on_wood_or_door.ogg | 许可：Public Domain
+    改编说明：精剪三声轻叩并做首尾淡入淡出。
+
+13. se_firecracker.mp3 — 除夕山下远处闷炮仗声
+    作者：ezwa | 原文件：File:Fireworks_in_distance_2.ogg | 许可：Public Domain
+    改编说明：截取远景段落并低通柔和化与淡入淡出。
+
+================================================================
+三、Web Audio API 本地程序合成拟音
+================================================================
+火花、地动、出剑、灯芯重燃、禁阁铜铃、贴线裁纸、轻吹灭灯、对质破绽与驳回提示音均由
+game/template/cues.js 在浏览器端实时合成，接入 synthBus -> sfxBus -> masterBus。

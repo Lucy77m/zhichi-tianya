@@ -1,6 +1,6 @@
 // 随身灯簿：疑点录、人物志，以及对质时能出示的证物。
 // need：只有某些走法才拿得到的线索，读档补录时不会凭空补上。
-import { playClueChime, playPageFlip, playUiClick } from './cues.js';
+import { playClueChime, playPageFlip, playUiClick, suppressEscapePanic } from './cues.js';
 
 const LEDGER_KEY = 'zcty2026:ledger:v3';
 
@@ -126,6 +126,11 @@ export const CLUE_CATALOG = [
     match: /三只空格子/,
   },
   {
+    id: 'pulse_record', title: '涂黑的脉案', tag: '旧事', time: '第二日 · 未时', shown: '第二日 · 午后',
+    summary: '药庐镇纸底下的旧脉案，摊开那页是许照：「腊月十九，寒脉入骨。」后头的字都被墨涂黑了。',
+    match: /腊月十九，寒脉入骨/,
+  },
+  {
     id: 'meng_saw', title: '「姜汤还没熬」', tag: '孟铎', time: '第二日 · 未时', shown: '第二日 · 午后', need: v => v.meng !== 2,
     summary: '孟铎说，那天寅时她躺在泥里，没气了。他背她下山，她自己站了起来，说姜汤还没熬。',
     match: /糟了，姜汤还没熬/,
@@ -198,6 +203,7 @@ export const PEOPLE_CATALOG = [
     base: '每天早上送姜汤到灯阁楼下。碗上的豁口，总是转向她自己。',
     updates: [
       { need: 'no_breath', text: '她没有气息。她好像还不知道，又好像早就知道。' },
+      { need: 'pulse_record', text: '三年前腊月十九，寒脉入骨。脉案后头的字被墨涂了。' },
       { need: 'no_sugar', text: '尝不出味道了。' },
       { need: 'her_list', text: '她把每个人的事都写在纸上，也写了她自己叫什么。' },
       { need: 'zhou_name', text: '图上本来不是她。' },
@@ -378,7 +384,8 @@ export const TIME_RULES = [
   [/^巳时，我推开了药庐的门/, '第三日 · 巳时', '寒泉药庐'],
   [/三年前春天那一夜/, '三年前 · 春雨夜', '演武场'],
   [/^午时，孟铎在冷院门口/, '第三日 · 午时', '冷院'],
-  [/^未时，天又阴了/, '第三日 · 未时', '大殿'],
+  [/^未时，天又阴了|天亮，我把灯送去了坡上/, '第三日 · 未时', '大殿'],
+  [/^三十年前的腊月，守灯阁的是个/, '三十年前 · 腊月', '魂灯阁'],
   [/^酉时，天黑透了|^酉时，灯阁的楼梯/, '第三日 · 酉时', '魂灯阁'],
   [/^戌时，雪下得/, '第三日 · 戌时', '山口'],
   [/^亥时，我们上了红泥坡|^亥时三刻，红泥坡上/, '第三夜 · 亥时', '红泥坡'],
@@ -396,14 +403,120 @@ const TIME_ORDER = [
   '第三夜 · 亥时', '第三夜 · 子时', '正月十五', '九年后 · 上元', '三十年后 · 腊月',
 ];
 
+// 各场景对应的起始叙事时辰（回忆场挂靠其所在现实时辰），用于读档时按行即时收回后续线索。
+const SCENE_BASE_TIME = [
+  ['start.txt', '第一日 · 寅时', '魂灯阁'],
+  ['s2_louxia.txt', '第一日 · 卯时', '山道'],
+  ['s3_zaoke.txt', '第一日 · 辰时', '大殿'],
+  ['s4_huilang.txt', '第一日 · 巳时', '回廊'],
+  ['s5_dengge.txt', '第一日 · 午时', '魂灯阁'],
+  ['a1_s6_zhouying.txt', '第一日 · 午时', '魂灯阁'],
+  ['a1_s6b_supper.txt', '第一日 · 酉时', '大殿'],
+  ['a1_s7_night1.txt', '第一日 · 戌时', '魂灯阁'],
+  ['a2_s8_ginger.txt', '第二日 · 卯时', '山道'],
+  ['a2_s9_quake.txt', '第二日 · 辰时', '大殿'],
+  ['a2_s10_check.txt', '第二日 · 巳时', '魂灯阁'],
+  ['a2_s11_apothecary.txt', '第二日 · 午时', '寒泉药庐'],
+  ['a2_s12_pavilion.txt', '第二日 · 午时', '雪亭'],
+  ['a2_s13b_sword.txt', '第二日 · 申时', '演武场'],
+  ['a2_s13_pine.txt', '第二日 · 申时', '演武场'],
+  ['a2_s14_mem1.txt', '第二日 · 申时', '演武场'],
+  ['a2_s15_array.txt', '第二日 · 亥时', '魂灯阁'],
+  ['a3_s15b_sweep.txt', '第三日 · 卯时', '灯阁楼下'],
+  ['a3_s16_shadow.txt', '第三日 · 辰时', '雪坪'],
+  ['a3_s17_linsu.txt', '第三日 · 巳时', '寒泉药庐'],
+  ['a3_s18_mem2.txt', '第三日 · 巳时', '寒泉药庐'],
+  ['a3_s19_meng.txt', '第三日 · 午时', '冷院'],
+  ['a3_s19b_names.txt', '第三日 · 午时', '魂灯阁'],
+  ['a3_s20_hall.txt', '第三日 · 未时', '大殿'],
+  ['a3_s20b_mem3.txt', '第三日 · 未时', '大殿'],
+  ['a3_s21_tower.txt', '第三日 · 酉时', '魂灯阁'],
+  ['a3_s22_sword.txt', '第三日 · 戌时', '山口'],
+  ['a4_s23_cliff.txt', '第三夜 · 亥时', '红泥坡'],
+  ['a4_e1_xideng.txt', '第三日 · 未时', '大殿'],
+  ['a4_e2_jiehuo.txt', '第三夜 · 亥时', '红泥坡'],
+  ['a4_e3_changye.txt', '第三日 · 未时', '大殿'],
+  ['a4_e4_poju.txt', '第三日 · 未时', '大殿'],
+  ['a4_e5_zaidian.txt', '第三夜 · 亥时', '红泥坡'],
+];
+
+const SCENE_SPEAKERS = new Set(['', '何安', '许照', '孟铎', '师尊', '周莹', '林素', '沈禾', '外门弟子']);
+let sceneIndexCache = null;
+
+function normLineText(s) {
+  return String(s || '').replace(/\u00a0/g, ' ').trim();
+}
+
+function getSceneTimeIndex() {
+  if (sceneIndexCache !== null) return sceneIndexCache;
+  if (typeof document === 'undefined') return null;
+  const el = document.getElementById('zcty-scenes');
+  if (!el?.textContent) {
+    sceneIndexCache = false;
+    return null;
+  }
+  let rawScenes;
+  try { rawScenes = JSON.parse(el.textContent); }
+  catch { sceneIndexCache = false; return null; }
+
+  const byLine = new Map();
+  const byScene = new Map();
+  const readScene = name => rawScenes['./game/scene/' + name] || '';
+
+  const walk = (name, cur, out) => {
+    const src = readScene(name);
+    if (!src) return;
+    for (const raw of src.replace(/\r\n/g, '\n').split('\n')) {
+      const line = raw.trim();
+      if (!line || line.startsWith(';')) continue;
+      const m = line.replace(/;$/, '').match(/^(.*?)((?: -[A-Za-z].*)?)$/);
+      if (!m) continue;
+      const main = m[1];
+      const k = main.indexOf(':');
+      const head = k < 0 ? main : main.slice(0, k);
+      const body = k < 0 ? '' : main.slice(k + 1).trim();
+      if (head === 'callScene' && body.endsWith('.txt')) {
+        walk(body, cur, out);
+        continue;
+      }
+      if (!SCENE_SPEAKERS.has(head) || !body) continue;
+      for (const [re, t, p] of TIME_RULES) {
+        if (re.test(body)) {
+          const idx = TIME_ORDER.indexOf(t);
+          if (idx >= 0) {
+            cur.time = t;
+            cur.place = p;
+            cur.at = idx;
+          }
+          break;
+        }
+      }
+      const entry = { text: normLineText(body), time: cur.time, place: cur.place, at: cur.at };
+      out.push(entry);
+      const prev = byLine.get(entry.text);
+      if (!prev || entry.at > prev.maxAt) {
+        byLine.set(entry.text, { maxAt: entry.at, time: entry.time, place: entry.place });
+      }
+    }
+  };
+
+  for (const [name, time, place] of SCENE_BASE_TIME) {
+    const out = [];
+    walk(name, { time, place, at: TIME_ORDER.indexOf(time) }, out);
+    byScene.set(name, out);
+  }
+  sceneIndexCache = { byLine, byScene };
+  return sceneIndexCache;
+}
+
 // 对质时能拿出来的证物，只看这一趟的决定，不看浏览器里存了什么。
 export function evidenceAt(time, choices) {
   const now = TIME_ORDER.indexOf(time);
   return CLUE_CATALOG.filter(c => TIME_ORDER.indexOf(c.time) < now && (!c.need || c.need(choices)));
 }
 
-// 灯簿存在浏览器里，不随存档走。每换一个时辰就按剧情时间对一次账：
-// 读旧档或重回前面的场次时收起「以后」才知道的线索，跳到后面时补上早该记下的。
+// 灯簿存在浏览器里，不随存档走。每换一个时辰或读档时按剧情时间对一次账：
+// 读旧档或重回前面的场次时即时收起「以后」才知道的线索，跳到后面时补上早该记下的。
 function cluesAt(time, had, back) {
   const now = TIME_ORDER.indexOf(time);
   if (now < 0) return had;
@@ -414,19 +527,174 @@ function cluesAt(time, had, back) {
   }).map(c => c.id);
 }
 
+// 存档停在第几日、什么时辰、哪儿。存档格上的小字和读档后的灯簿用同一个答案。
+export function resolveTimePlaceForSave(save) {
+  if (!save) return null;
+  const text = normLineText(save.nowStageState?.showText);
+  const scenePath = String(save.sceneData?.sceneName || save.sceneData?.sceneUrl || '');
+  const sceneName = scenePath.split('/').pop() || '';
+  let target = null;
+
+  if (text) {
+    for (const [re, time, place] of TIME_RULES) {
+      if (re.test(text)) {
+        const at = TIME_ORDER.indexOf(time);
+        if (at >= 0) target = { time, place, at };
+        break;
+      }
+    }
+  }
+  const index = getSceneTimeIndex();
+  if (!target && index && sceneName && index.byScene.has(sceneName)) {
+    const rows = index.byScene.get(sceneName);
+    const exact = text && rows.find(r => r.text === text);
+    const pick = exact || rows[0];
+    if (pick) target = { time: pick.time, place: pick.place, at: pick.at };
+  }
+  if (!target && index && text && index.byLine.has(text)) {
+    const hit = index.byLine.get(text);
+    target = { time: hit.time, place: hit.place, at: hit.maxAt };
+  }
+  if (!target) {
+    const base = SCENE_BASE_TIME.find(([n]) => n === sceneName);
+    if (base) target = { time: base[1], place: base[2], at: TIME_ORDER.indexOf(base[1]) };
+  }
+  return target && target.at >= 0 ? target : null;
+}
+
+export function syncLedgerForSave(save) {
+  const target = resolveTimePlaceForSave(save);
+  if (!target) return;
+
+  const back = target.at < state.at;
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  state = {
+    ...state,
+    time: target.time,
+    place: target.place,
+    at: target.at,
+    clues: cluesAt(target.time, state.clues, back || target.at === state.at),
+    unread: back ? 0 : state.unread,
+    toast: null,
+  };
+  saveState();
+  emit();
+}
+
+export const REPLAY_TARGETS = [
+  'start.txt',
+  's3_zaoke.txt',
+  's4_huilang.txt',
+  'a2_s10_check.txt',
+  'a2_s15_array.txt',
+  'a3_s17_linsu.txt',
+  'a3_s20_hall.txt',
+  'a4_s23_cliff.txt',
+];
+
+export function seedLedgerForJump(routeCode, targetScene) {
+  if (!targetScene || targetScene === 'start.txt' || typeof routeCode !== 'string' || routeCode.length < 9) {
+    resetLedger();
+    return;
+  }
+  const base = SCENE_BASE_TIME.find(([n]) => n === targetScene);
+  if (!base) {
+    resetLedger();
+    return;
+  }
+  const [, time, place] = base;
+  const at = TIME_ORDER.indexOf(time);
+  const digits = [...routeCode].map(Number);
+  const choices = {
+    deng: digits[0],
+    da: digits[1],
+    meng: digits[2],
+    tan: digits[3],
+    zhou: digits[4],
+    xian: digits[5],
+    xin: digits[6],
+    lin: digits[7],
+    hall: digits[8],
+  };
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  state = {
+    clues: evidenceAt(time, choices).map(c => c.id),
+    unread: 0,
+    at: at >= 0 ? at : 0,
+    time,
+    place,
+    toast: null,
+  };
+  saveState();
+  emit();
+}
+
+export function rewindLedgerToLine(text) {
+  const clean = normLineText(text);
+  if (!clean) return;
+  let target = null;
+  for (const [re, time, place] of TIME_RULES) {
+    if (re.test(clean)) {
+      const at = TIME_ORDER.indexOf(time);
+      if (at >= 0) target = { time, place, at };
+      break;
+    }
+  }
+  if (!target) {
+    const index = getSceneTimeIndex();
+    const hit = index?.byLine.get(clean);
+    if (hit && hit.maxAt >= 0) target = { time: hit.time, place: hit.place, at: hit.maxAt };
+  }
+  if (!target) return;
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  state = {
+    ...state,
+    time: target.time,
+    place: target.place,
+    at: target.at,
+    clues: cluesAt(target.time, state.clues, target.at <= state.at),
+    unread: target.at <= state.at ? 0 : state.unread,
+    toast: null,
+  };
+  saveState();
+  emit();
+}
+
 export function observeLineForLedger(text) {
   if (!text) return;
   let timeChanged = false;
+  let matchedRule = false;
   for (const [re, time, place] of TIME_RULES) {
-    if (re.test(text) && (state.time !== time || state.place !== place)) {
-      const at = TIME_ORDER.indexOf(time);
-      const back = at >= 0 && at < state.at;
+    if (re.test(text)) {
+      matchedRule = true;
+      if (state.time !== time || state.place !== place) {
+        const at = TIME_ORDER.indexOf(time);
+        const back = at >= 0 && at < state.at;
+        state = {
+          ...state, time, place, at: at < 0 ? state.at : at,
+          clues: cluesAt(time, state.clues, back), unread: back ? 0 : state.unread,
+          toast: back ? null : state.toast,
+        };
+        timeChanged = true;
+      }
+      break;
+    }
+  }
+  if (!matchedRule) {
+    const index = getSceneTimeIndex();
+    const hit = index?.byLine.get(normLineText(text));
+    if (hit && hit.maxAt >= 0 && hit.maxAt < state.at) {
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
       state = {
-        ...state, time, place, at: at < 0 ? state.at : at,
-        clues: cluesAt(time, state.clues, back), unread: back ? 0 : state.unread,
+        ...state,
+        time: hit.time,
+        place: hit.place,
+        at: hit.maxAt,
+        clues: cluesAt(hit.time, state.clues, true),
+        unread: 0,
+        toast: null,
       };
       timeChanged = true;
-      break;
     }
   }
   let added = false;
@@ -447,9 +715,25 @@ export function observeLineForLedger(text) {
 const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useState, useEffect } = sdk.react;
 
+const LEDGER_DAY_FILTERS = [
+  { id: 'all', label: '全部' },
+  { id: 'day1', label: '第一日' },
+  { id: 'day2', label: '第二日' },
+  { id: 'day3', label: '第三日' },
+];
+
+function dayOfClue(item) {
+  const t = item.shown || item.time || '';
+  if (t.startsWith('第一日')) return 'day1';
+  if (t.startsWith('第二日')) return 'day2';
+  if (t.startsWith('第三日') || t.startsWith('第三夜')) return 'day3';
+  return 'day3';
+}
+
 export function LedgerModal({ open, onClose }) {
   const [snap, setSnap] = useState(getLedgerState);
   const [tab, setTab] = useState('clues'); // 'clues' | 'people'
+  const [dayFilter, setDayFilter] = useState('all');
 
   useEffect(() => subscribeLedger(setSnap), []);
   useEffect(() => {
@@ -460,6 +744,7 @@ export function LedgerModal({ open, onClose }) {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
+        suppressEscapePanic();
         playPageFlip();
         onClose();
       }
@@ -471,6 +756,11 @@ export function LedgerModal({ open, onClose }) {
   if (!open) return null;
 
   const unlocked = new Set(snap.clues);
+  const foundEntries = CLUE_CATALOG.filter(item => unlocked.has(item.id)).reverse();
+  const visibleEntries = dayFilter === 'all'
+    ? foundEntries
+    : foundEntries.filter(item => dayOfClue(item) === dayFilter);
+  const countByDay = id => (id === 'all' ? foundEntries.length : foundEntries.filter(item => dayOfClue(item) === id).length);
 
   return h('div', {
     className: 'ledgerBackdrop',
@@ -487,8 +777,9 @@ export function LedgerModal({ open, onClose }) {
           h('strong', null, snap.time),
           h('span', null, snap.place)),
         h('div', { className: 'ledgerCount' },
-          h('small', null, '已录疑点'),
-          h('strong', null, `${snap.clues.length} / ${CLUE_CATALOG.length}`)),
+          h('small', null, '本趟已录'),
+          h('strong', null, `${foundEntries.length} 条`),
+          h('span', null, '不同走法所见各异')),
         h('nav', { className: 'ledgerTabs', 'aria-label': '灯簿分类' },
           h('button', {
             type: 'button',
@@ -508,19 +799,33 @@ export function LedgerModal({ open, onClose }) {
       h('div', { className: 'ledgerPages' },
         h('header', { className: 'ledgerHead' },
           h('h2', null, tab === 'clues' ? '疑点' : '人物'),
-          h('span', null, tab === 'clues' ? '看见的，听见的，都记在这儿' : '山上的人')),
+          h('span', null, tab === 'clues' ? '看见的，听见的，都记在这儿（最新在前）' : '山上的人')),
+        tab === 'clues' && h('nav', { className: 'ledgerDayFilters', 'aria-label': '按日筛选' },
+          ...LEDGER_DAY_FILTERS.map(f => h('button', {
+            key: f.id,
+            type: 'button',
+            className: 'ledgerDayBtn' + (dayFilter === f.id ? ' active' : ''),
+            'aria-pressed': dayFilter === f.id,
+            'data-day': f.id,
+            onClick: () => { playUiClick(); setDayFilter(f.id); },
+          }, `${f.label} (${countByDay(f.id)})`))),
         tab === 'clues'
           ? h('div', { className: 'ledgerList' },
-              ...CLUE_CATALOG.map((item, idx) => {
-                const found = unlocked.has(item.id);
-                return h('article', { key: item.id, className: 'ledgerEntry' + (found ? ' found' : ' locked') },
-                  h('div', { className: 'ledgerMeta' },
-                    h('em', null, String(idx + 1).padStart(2, '0')),
-                    h('span', { className: 'ledgerTag' }, found ? item.tag : '未明'),
-                    h('h3', null, found ? item.title : '——'),
-                    found && h('time', null, item.shown || item.time)),
-                  h('p', null, found ? item.summary : '还没有记上。'));
-              }))
+              visibleEntries.length === 0
+                ? h('div', { className: 'ledgerEmpty' },
+                    foundEntries.length === 0
+                      ? '灯阁初夜，尚未落笔。看见的、听见的，都会记在这儿。'
+                      : '此日尚未录得疑点。')
+                : [
+                    ...visibleEntries.map((item, idx) => h('article', { key: item.id, className: 'ledgerEntry found' },
+                      h('div', { className: 'ledgerMeta' },
+                        h('em', null, String(visibleEntries.length - idx).padStart(2, '0')),
+                        h('span', { className: 'ledgerTag' }, item.tag),
+                        h('h3', null, item.title),
+                        h('time', null, item.shown || item.time)),
+                      h('p', null, item.summary))),
+                    h('p', { key: 'note', className: 'ledgerFootNote' }, '不同走法所见各异，灯簿只记这一趟亲眼所见。'),
+                  ])
           : h('div', { className: 'ledgerPeople' },
               ...PEOPLE_CATALOG.map(p => {
                 const notes = p.updates.filter(u => unlocked.has(u.need));
@@ -529,6 +834,8 @@ export function LedgerModal({ open, onClose }) {
                     h('h3', null, p.name),
                     h('span', null, p.role)),
                   h('p', { className: 'personBase' }, p.base),
-                  ...notes.map((n, i) => h('p', { key: i, className: 'personNote' }, n.text)));
+                  ...notes.map((n, i) => h('p', { key: i, className: 'personNote' },
+                    h('i', { className: 'personNoteSeal', 'aria-hidden': true }, '新录'),
+                    n.text)));
               })))));
 }

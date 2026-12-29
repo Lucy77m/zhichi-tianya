@@ -10,6 +10,7 @@ jumpLabel:s19b_alone -when=xin==2;
 :她蹲下去找。我那盏灯搁在柱子后头，不留心看不见。;
 许照:「你怎么把自己摆在这儿？」;
 何安:「顺手。最后一个添。」;
+changeBg:return_two_drops.webp -enterDuration=750 -exitDuration=700 -next;
 :她没说话，拿过油壶，往我那盏灯里倒。手抖得厉害。;
 :一滴。两滴。;
 许照:「好了。」;
@@ -29,6 +30,7 @@ label:s19b_alone;
 :我拿着油壶，在那儿站了一会儿。楼梯上有人说话，来了好几个。;
 
 label:s19b_visit;
+changeBg:lotus.webp -enterDuration=650 -exitDuration=600 -next;
 :除夕有个老规矩。守岁以前，各人上灯阁来，看一眼自己的灯。;
 :他们一个跟着一个上来，脱了帽子，说话都压着嗓子。;
 外门弟子:「我的在哪儿？……还亮着。好，好。」;

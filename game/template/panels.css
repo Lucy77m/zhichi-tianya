@@ -93,7 +93,9 @@
   background: linear-gradient(#070a13e6, transparent);
 }
 .slotHeader span { color: #f6ca88; font-size: 52px; }
-.slotHeader time { font-size: 36px; color: #dfd4c0; }
+.slotHeader time { font-size: 30px; color: #cfc4b0; }
+.slotHeader { gap: 20px; }
+.slotWhen { margin-right: auto; font-weight: normal; font-size: 34px; letter-spacing: .04em; color: #ffe6b9; white-space: nowrap; }
 .slot .empty { font-size: 46px; color: #c7c0b5; letter-spacing: .12em; }
 .slot .previewLine {
   box-sizing: border-box;
@@ -155,3 +157,33 @@
 #root .Backlog_title, #root .Backlog_item_name { background: none; color: #f4c989; }
 #root .Backlog_item_text { color: #fcf2e2; font-size: 50px; }
 #root .Backlog_item_action { padding: 20px 50px; min-height: 92px; }
+
+@media (max-height: 540px), (max-width: 880px) {
+  #root .watchPane {
+    padding: 0 68px 124px;
+    font-size: 50px;
+  }
+  .watchPane header {
+    height: 176px;
+    margin-bottom: 24px;
+  }
+  .watchPane h2 { font-size: 76px; }
+  .watchPane h2::after { width: 112px; margin-left: 32px; }
+  .watchPane nav button {
+    min-width: 132px;
+    min-height: 102px;
+    padding: 0 32px;
+    font-size: 48px;
+  }
+  .slots { gap: 34px 42px; }
+  .book .slot { height: 472px; }
+  .slotHeader span { font-size: 56px; }
+  .slotHeader { flex-wrap: wrap; row-gap: 2px; }
+  .slotWhen { font-size: 42px; }
+  .slotHeader time { font-size: 38px; flex-basis: 100%; text-align: left; }
+  .slot .empty { font-size: 50px; }
+  .slot .previewLine { font-size: 48px; padding: 108px 28px 34px; }
+  #root .MenuPanel_button_text { font-size: 54px; }
+  #root .GlobalDialog_title { font-size: 64px; }
+  #root .GlobalDialog_button_text { font-size: 56px; }
+}

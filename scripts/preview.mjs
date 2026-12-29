@@ -52,6 +52,8 @@ const types = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.ttf': 'font/ttf',
@@ -90,9 +92,9 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'Content-Length': info.size,
-      // 同一幅图会被预取、舞台和背景分别请求。仅短暂缓存静态素材，脚本与样式始终重新验证。
+      // 同一幅图会被预取、舞台和背景分别请求；音频也会在切曲后复用缓存。仅短暂缓存静态素材，脚本与样式始终重新验证。
       'Cache-Control': path.startsWith('/assets/') && !path.startsWith('/assets/index-') ? 'max-age=86400'
-        : /\.(webp|woff2)$/.test(path) ? 'private, max-age=300' : 'no-cache',
+        : /\.(webp|woff2|mp3|png|jpg|jpeg)$/.test(path) ? 'private, max-age=300' : 'no-cache',
     });
     if (req.method === 'HEAD') return res.end();
     createReadStream(file).on('error', () => res.destroy()).pipe(res);

@@ -1,15 +1,16 @@
 {
-  "name": "咫尺天涯 · 守灯序章",
+  "name": "咫尺天涯",
   "short_name": "咫尺天涯",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "description": "师姐的魂灯灭了。天亮时，她照常来送姜汤。",
-  "background_color": "#0c1119",
+  "description": "师姐的魂灯灭了。天亮时，她照常来送姜汤。中式水墨悬疑文字冒险，五结局完全版。",
+  "background_color": "#090d16",
   "theme_color": "#0c1119",
   "orientation": "landscape",
   "icons": [
-    { "src": "./game/icon.svg", "type": "image/svg+xml", "sizes": "any" }
+    { "src": "./game/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "./game/apple-touch-icon.png", "type": "image/png", "sizes": "180x180" }
   ]
 }

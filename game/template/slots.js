@@ -1,4 +1,7 @@
 // 页宽换成六格，继续按 WebGAL 的绝对槽位取存档，原有格子不会重排或被覆盖。
+import { syncAudioAndStageForTarget } from './cues.js';
+import { resolveTimePlaceForSave, syncLedgerForSave } from './ledger.js';
+
 const sdk = globalThis.__WEBGAL_UI_SDK__;
 const { createElement: h, useEffect } = sdk.react;
 const pageSize = 6;
@@ -8,14 +11,18 @@ function slot({ save, slotId, loading, open, playSe }) {
   const name = state?.showName;
   const number = String(slotId).padStart(2, '0');
   const action = loading ? '读取' : '保存到';
+  const when = save && resolveTimePlaceForSave(save);
+  const whenText = when ? `${when.time} · ${when.place}` : '';
   const title = save ? (name ? name + '　' : '') + state.showText : '空位';
   return h('button', {
     key: slotId, type: 'button', className: 'slot', disabled: loading && !save,
-    'data-slot': slotId, 'aria-label': action + '第' + slotId + '格，' + title,
+    'data-slot': slotId, 'aria-label': action + '第' + slotId + '格，' + (whenText && whenText + '，') + title,
     onMouseEnter: playSe.enter, onClick: open,
   },
   save?.previewImage && h('img', { src: sdk.resolveScreenAssetUrl(save.previewImage), alt: '' }),
-  h('div', { className: 'slotHeader' }, h('span', null, number), save && h('time', null, save.saveTime)),
+  h('div', { className: 'slotHeader' }, h('span', null, number),
+    whenText && h('strong', { className: 'slotWhen' }, whenText),
+    save && h('time', null, save.saveTime)),
   save ? h('div', { className: 'previewLine' },
     name && h('strong', null, sdk.renderRichText(name)), sdk.renderRichText(state.showText)) :
     h('span', { className: 'empty' }, loading ? '空位' : '在此存档'));
@@ -53,7 +60,20 @@ export function makeBook(type, parts) {
           go(page + 1, '下一页'))),
       h('div', { className: 'slots' }, ...Array.from({ length: pageSize }, (_, order) => {
         const slotId = first + order;
-        return slot({ slotId, loading, save: savesByIndex[slotId], open: () => onSlotAction(slotId, page), playSe });
+        const save = savesByIndex[slotId];
+        return slot({
+          slotId, loading, save, playSe,
+          open: () => {
+            if (loading && save) {
+              syncLedgerForSave(save);
+              syncAudioAndStageForTarget({
+                sceneName: save.sceneData?.sceneName || save.sceneData?.sceneUrl || '',
+                text: save.nowStageState?.showText || '',
+              });
+            }
+            onSlotAction(slotId, page);
+          },
+        });
       }))));
   };
 }

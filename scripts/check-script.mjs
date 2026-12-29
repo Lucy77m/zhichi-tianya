@@ -19,7 +19,7 @@ const { CHOICES, TRIALS } = await import('../game/template/screens/choose/watch/
 
 // ---------- 解析与走读 ----------
 const COMMANDS = new Set(['setVar', 'changeBg', 'changeFigure', 'choose', 'label', 'jumpLabel', 'changeScene', 'intro', 'end', 'callScene', 'return']);
-const SPEAKERS = new Set(['', '何安', '许照', '孟铎', '师尊', '周莹', '林素', '外门弟子']);
+const SPEAKERS = new Set(['', '何安', '许照', '孟铎', '师尊', '周莹', '林素', '沈禾', '外门弟子']);
 const ACTIVITIES = new Set(['checked', 'compared', 'old_ledger', 'zhou_oil', 'zhou_book', 'apothecary', 'apothecary_late', 'resonate_drops']);
 const scenes = new Map();
 
@@ -52,7 +52,7 @@ function parse(file) {
   return code;
 }
 
-// pick(标签, 选项数, 变量) 返回选第几项。replay 为 0～6 时，走到回望后再从那处重回一次。
+// pick(标签, 选项数, 变量) 返回选第几项。replay 为 0～7 时，走到回望后再从那处重回一次。
 function play(pick, replay = null) {
   const vars = {};
   const said = [], pictures = [], picks = [], activities = [], marks = new Map(), used = new Set();
@@ -175,8 +175,11 @@ for (const run of sample) {
   resetLedger();
   checkLedger(run);
   const made = new Map(run.picks.map(([label, n]) => [label, n]));
-  if (run.replays !== 7) problems.add('重回入口应有 7 处');
-  for (let k = 0; k < 7; k++) {
+  // 上过红泥坡的（path 为 4）多一处，别的路线不能露出这个名字。
+  const doors = run.vars.path === 4 ? 8 : 7;
+  if (run.replays !== doors) problems.add(`重回入口应有 ${doors} 处，实为 ${run.replays} 处：` + run.route);
+  if ((run.vars.path === 4) !== /[25]$/.test(run.route)) problems.add('红泥坡入口和结局对不上：' + run.route);
+  for (let k = 0; k < doors; k++) {
     const again = play(label => made.get(label), k);
     const { to, at } = again.replayFrom;
     if (again.said.slice(at).join() !== run.said.slice(run.marks.get(to)).join()) problems.add(`从 ${to} 重回后剧情对不上`);
@@ -192,6 +195,7 @@ const proofs = (trial, vars) => {
 };
 const known = new Set(CLUE_CATALOG.map(c => c.id));
 for (const { rounds } of Object.values(TRIALS)) {
+  for (const r of rounds) if (!r.focus || !r.quote.includes(r.focus)) problems.add('对质的点题短语不在原话里：' + r.step + r.quote);
   for (const id of rounds.flatMap(r => [...r.accept, ...Object.keys(r.replies)])) if (!known.has(id)) problems.add('对质里有不存在的证物 ' + id);
 }
 const got = new Set();
@@ -261,6 +265,6 @@ if (json) {
   const ends = ['熄灯', '借火', '长夜', '破局', '再点'].map((n, i) => n + ' ' + runs.filter(r => r.route[9] === String(i + 1)).length);
   console.log(`全部 ${runs.length} 条走法都能到结局：${ends.join('，')}`);
   console.log(`开场定稿 ${matched} 句，全部在脚本里`);
-  console.log(`画卷、灯簿、对质证物和 7 处重回一致`);
+  console.log(`画卷、灯簿、对质证物和 7 处重回（上过红泥坡的 8 处）一致`);
   console.log(`单周目正文 ${Math.min(...count)}～${Math.max(...count)} 个汉字`);
 }

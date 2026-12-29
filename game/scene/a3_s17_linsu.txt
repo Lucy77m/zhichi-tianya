@@ -1,5 +1,5 @@
 ; 第十七场　三副碗筷（第三日，巳时，寒泉药庐）
-changeBg:linsu_apothecary.webp -enterDuration=800 -exitDuration=750 -next;
+changeBg:linsu_dumplings.webp -enterDuration=800 -exitDuration=750 -next;
 :巳时，我推开了药庐的门。这回没有敲。;
 :林素师叔在包饺子。一个人，一张小桌，摆了三副碗筷。;
 林素:「守灯的，又来讨冻疮膏？」;
